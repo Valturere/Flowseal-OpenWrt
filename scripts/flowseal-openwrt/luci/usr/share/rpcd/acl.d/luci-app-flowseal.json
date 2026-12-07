@@ -1,0 +1,7 @@
+{
+  "luci-app-flowseal": {
+    "description": "Управление Zapret2 и Flowseal",
+    "read": { "ubus": { "flowseal": ["status", "job", "get_list", "get_strategy"] } },
+    "write": { "ubus": { "flowseal": ["start"] } }
+  }
+}

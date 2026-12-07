@@ -1,0 +1,293 @@
+{
+  "actions": {
+    "fake": [
+      "blob",
+      "ip_id",
+      "payload",
+      "repeats",
+      "tcp_ack",
+      "tcp_seq",
+      "tcp_ts",
+      "tcp_ts_up",
+      "tls_mod"
+    ],
+    "fakedsplit": [
+      "ip_id",
+      "nofake4",
+      "payload",
+      "pos",
+      "repeats",
+      "seqovl",
+      "tcp_ack",
+      "tcp_seq",
+      "tcp_ts",
+      "tcp_ts_up"
+    ],
+    "hostfakesplit": [
+      "host",
+      "ip_id",
+      "midhost",
+      "repeats",
+      "tcp_md5",
+      "tcp_ts"
+    ],
+    "multidisorder": [
+      "ip_id",
+      "payload",
+      "pos"
+    ],
+    "multisplit": [
+      "ip_id",
+      "payload",
+      "pos",
+      "seqovl",
+      "seqovl_pattern"
+    ],
+    "quic_upgrade": [],
+    "send": [
+      "dir",
+      "ip_id",
+      "repeats"
+    ],
+    "syndata": [],
+    "udplen": [
+      "increment",
+      "max",
+      "min",
+      "pattern"
+    ],
+    "wssize": [
+      "wsize",
+      "scale"
+    ],
+    "wssize_compensate": [],
+    "wssize_first_retry": []
+  },
+  "coreabi": 6,
+  "custom_lists": [
+    "zapret-hosts-user.txt",
+    "zapret-hosts-google.txt",
+    "zapret-hosts-user-exclude.txt",
+    "zapret-ip-user-exclude.txt"
+  ],
+  "filter_l7": [
+    "discord",
+    "quic",
+    "stun",
+    "unknown"
+  ],
+  "inline_lua": "zero256=string.rep(string.char(0),256)",
+  "known": {
+    "core": {
+      "binary_sha256": "46d2dc2ddb20d103a3675727531068e7c98f637ae69add5ff4d9b0df04915fea",
+      "commit": "93fbe9af8110107f44b70dba1ee956a0902f65b6",
+      "sha256": "b3bda750758816f3d31147cdda3226321e5caf8d8ec7e23ae06c5ea96db4e43b",
+      "tag": "v1.0.8"
+    },
+    "flowseal": {
+      "commit": "7c8937de28e0cf6534e565f2ee3820450018e7f0",
+      "presets": 24,
+      "tag": "2.0.0"
+    }
+  },
+  "list_names": {
+    "ipset-exclude-user.txt": "zapret-ip-user-exclude.txt",
+    "ipset-exclude.txt": "flowseal-ip-exclude4.txt",
+    "list-exclude-user.txt": "zapret-hosts-user-exclude.txt",
+    "list-exclude.txt": "flowseal-exclude.txt",
+    "list-general-user.txt": "zapret-hosts-user.txt",
+    "list-general.txt": "flowseal-general.txt",
+    "list-google.txt": "flowseal-google.txt"
+  },
+  "modes": {
+    "game": [
+      "disabled",
+      "all",
+      "tcp",
+      "udp"
+    ],
+    "ipset": [
+      "loaded",
+      "none",
+      "any"
+    ],
+    "ws": [
+      "disabled",
+      "ws-disorder",
+      "ws-disorder2",
+      "ws-fake"
+    ]
+  },
+  "official_lists": {
+    ".service/ipset-service.txt": "flowseal-ip4.txt",
+    "lists/ipset-exclude.txt": "flowseal-ip-exclude4.txt",
+    "lists/list-exclude.txt": "flowseal-exclude.txt",
+    "lists/list-general.txt": "flowseal-general.txt",
+    "lists/list-google.txt": "flowseal-google.txt"
+  },
+  "options": [
+    "blob",
+    "filter-l7",
+    "filter-tcp",
+    "filter-udp",
+    "hostlist",
+    "hostlist-domains",
+    "hostlist-exclude",
+    "hostlist-exclude-domains",
+    "import",
+    "in-range",
+    "ipcache-hostname",
+    "ipcache-lifetime",
+    "ipset",
+    "ipset-exclude",
+    "lua-desync",
+    "lua-init",
+    "name",
+    "new",
+    "out-range",
+    "payload",
+    "template",
+    "wf-tcp-empty",
+    "wf-tcp-out",
+    "wf-udp-out"
+  ],
+  "paths": [
+    "hostlist",
+    "hostlist-exclude",
+    "ipset",
+    "ipset-exclude"
+  ],
+  "payload": [
+    "all",
+    "discord_ip_discovery",
+    "http_req",
+    "quic_initial",
+    "stun",
+    "tls_client_hello",
+    "unknown"
+  ],
+  "preamble": [
+    "@echo off",
+    "call service.bat check_updates",
+    "call service.bat load_game_filter",
+    "call service.bat load_user_lists",
+    "call service.bat load_youtube_ws",
+    "call service.bat status_zapret",
+    "cd /d \"%~dp0\"",
+    "cd /d %bin%",
+    "chcp 65001 > nul",
+    "echo:",
+    "set \"bin=%~dp0bin\\\"",
+    "set \"lists=%~dp0lists\\\"",
+    "set \"lua=%~dp0lua\\\""
+  ],
+  "runtime": [
+    "common/base.sh",
+    "common/custom.sh",
+    "common/fwtype.sh",
+    "common/ipt.sh",
+    "common/linux_daemons.sh",
+    "common/linux_fw.sh",
+    "common/linux_iphelper.sh",
+    "common/list.sh",
+    "common/nft.sh",
+    "init.d/openwrt/90-zapret2",
+    "init.d/openwrt/firewall.zapret2",
+    "init.d/openwrt/functions",
+    "init.d/openwrt/zapret2",
+    "ipset/create_ipset.sh",
+    "ipset/def.sh"
+  ],
+  "schema": 1,
+  "service_hashes": {
+    "game_switch_status": "9dec7eb550b82af97ef985548b030bdf9bda1e7e6b4da499b86d28e50b8bd6e7",
+    "ipset_switch": "1e8f39cf8f8815f82ab91d1253d8bc481e7f587508e96b126faf581944495fac",
+    "ipset_switch_status": "ae461593ee2515ad484f8519dbd4e1d20ea5e171aa805d531e9030de67b4ee96",
+    "load_user_lists": "0a209c8f1f1384e6cc2f32923f30e66473edee56027074f6572b804e87520fff",
+    "validate_game_filter_range": "9ad87a299b5d08181f22f77231311a3a802062078c0a529713c84f532459f0d4",
+    "youtube_ws_mode": "baebd0eb1dce229727d67474f56dd07f0d010e600102ecff7b2634f8d117319f",
+    "youtube_ws_status": "ba705b42dc47e3d2d0c8a73b5cf7023028070842438a5beea97e42d9d6441ac1"
+  },
+  "settings": {
+    "game_disabled": "12",
+    "game_ranges": {
+      "tcp": "1024-65535",
+      "udp": "1024-65535"
+    },
+    "ipset_none": "203.0.113.113/32",
+    "ws": {
+      "disabled": {
+        "options": [],
+        "profile": []
+      },
+      "ws-disorder": {
+        "options": [
+          "--wf-tcp-empty=1",
+          "--ipcache-hostname=1",
+          "--lua-init=@..\\lua\\wssize-compensate.lua",
+          "--lua-init=@..\\lua\\wssize-retry.lua"
+        ],
+        "profile": [
+          "--name=GooglevideoWS",
+          "--filter-tcp=443",
+          "--hostlist-domains=googlevideo.com",
+          "--payload=all",
+          "--in-range=-s1",
+          "--lua-desync=wssize_first_retry",
+          "--lua-desync=wssize_compensate",
+          "--in-range=x",
+          "--lua-desync=wssize:wsize=1:scale=1",
+          "--payload=tls_client_hello",
+          "--lua-desync=multidisorder:pos=1,midsld-1:ip_id=zero",
+          "--new"
+        ]
+      },
+      "ws-disorder2": {
+        "options": [
+          "--wf-tcp-empty=1",
+          "--ipcache-hostname=1",
+          "--lua-init=@..\\lua\\wssize-compensate.lua",
+          "--lua-init=@..\\lua\\wssize-retry.lua"
+        ],
+        "profile": [
+          "--name=GooglevideoWS",
+          "--filter-tcp=443",
+          "--hostlist-domains=googlevideo.com",
+          "--payload=all",
+          "--in-range=-s1",
+          "--lua-desync=wssize_first_retry",
+          "--lua-desync=wssize_compensate",
+          "--in-range=x",
+          "--lua-desync=wssize:wsize=1:scale=1",
+          "--payload=tls_client_hello",
+          "--lua-desync=multidisorder:pos=1,sld+2,midsld+2,endhost-3:ip_id=zero",
+          "--new"
+        ]
+      },
+      "ws-fake": {
+        "options": [
+          "--wf-tcp-empty=1",
+          "--ipcache-hostname=1",
+          "--lua-init=@..\\lua\\wssize-compensate.lua",
+          "--lua-init=@..\\lua\\wssize-retry.lua",
+          "--blob=gz:0x00000000"
+        ],
+        "profile": [
+          "--name=GooglevideoWS",
+          "--filter-tcp=443",
+          "--hostlist-domains=googlevideo.com",
+          "--payload=all",
+          "--in-range=-s1",
+          "--lua-desync=wssize_first_retry",
+          "--lua-desync=wssize_compensate",
+          "--in-range=x",
+          "--lua-desync=wssize:wsize=1:scale=1",
+          "--payload=tls_client_hello",
+          "--lua-desync=fake:blob=gz:tcp_seq=-10000:tcp_ack=-66000:ip_id=zero:repeats=5",
+          "--lua-desync=multidisorder:pos=1,midsld:ip_id=zero",
+          "--new"
+        ]
+      }
+    }
+  }
+}

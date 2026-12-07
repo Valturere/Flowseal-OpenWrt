@@ -1,0 +1,13 @@
+/build/
+/backups/
+/configs/
+/.venv/
+__pycache__/
+*.tar.gz
+*.apk
+*.bin
+*.log
+*.tmp
+*.pem
+*.key
+.env*
