@@ -15,7 +15,7 @@ valid_action() {
 run_job() {
 	local action=$1 rc=0 at state summary reference limit=8192
 	shift
-	[ "$action" != preview ] || limit=65536
+	[ "$action" != preview ] || limit=262144
 	"$tool/manager.sh" "$action" "$@" 8>&- 2>&1 | tail -c "$limit" > "$job/log" || rc=$?
 	at=$(date -u +%FT%TZ)
 	state=ok
@@ -50,7 +50,7 @@ run_job() {
 shift
 input=
 if [ "$1" = --input ]; then
-	[ "$#" -ge 4 ] || exit 1
+	[ "$#" -ge 3 ] || exit 1
 	input=$2
 	printf '%s\n' "$input" | grep -Eq '^/tmp/flowseal-rpc\.[A-Za-z0-9]+/input$' || exit 1
 	[ -f "$input" ] && [ ! -L "$input" ] || exit 1

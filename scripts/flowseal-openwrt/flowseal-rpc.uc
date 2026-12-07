@@ -50,7 +50,7 @@ function job_status(with_log) {
 	let result = object(jobs + "/" + id + "/result", 16384);
 	if (result && with_log) {
 		if (result.action == "preview" && result.state == "ok")
-			result.preview = object(jobs + "/" + id + "/log", 65536);
+			result.preview = object(jobs + "/" + id + "/log", 262144);
 		else result.log = bounded(jobs + "/" + id + "/log", 8192) || "";
 	}
 	return result;

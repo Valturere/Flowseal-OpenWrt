@@ -46,7 +46,7 @@ function field(name, control, hint) {
 	const title = control.id + '-title';
 	control.setAttribute('aria-labelledby', title);
 	return E('div', { class: 'cbi-value' }, [
-		node('span', { class: 'cbi-value-title', id: title }, name),
+		node('label', { class: 'cbi-value-title', id: title }, name),
 		E('div', { class: 'cbi-value-field' }, [control, hint ? node('div', { class: 'cbi-value-description' }, hint) : E('span')])
 	]);
 }
@@ -244,6 +244,8 @@ return view.extend({
 			function gameFields() {
 				tcpRow.hidden = tcp.disabled = !['all', 'tcp'].includes(game.value);
 				udpRow.hidden = udp.disabled = !['all', 'udp'].includes(game.value);
+				tcpRow.style.display = tcpRow.hidden ? 'none' : '';
+				udpRow.style.display = udpRow.hidden ? 'none' : '';
 			}
 			game.addEventListener('change', gameFields);
 			gameFields();
@@ -385,6 +387,7 @@ return view.extend({
 			const cancel = button('Отменить изменения', '', function() { listDraft = null; redraw(); });
 			function updateDraft() {
 				offsetRow.hidden = localZone.value === 'system';
+				offsetRow.style.display = offsetRow.hidden ? 'none' : '';
 				offset.disabled = busy || offsetRow.hidden;
 				offset.required = !offsetRow.hidden;
 				listDraft.enabled = check.checked;

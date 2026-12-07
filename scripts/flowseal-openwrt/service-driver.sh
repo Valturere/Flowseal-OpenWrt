@@ -48,6 +48,26 @@ process() {
 
 table() { nft -j list table inet zapret2; }
 
+verify_flowtable() {
+	local data=$1 rendered
+	printf '%s\n' "$data" | jq -e --arg mode "$mode" '
+		[.nftables[] | .flowtable? // empty | select(.name=="ft")] |
+		if $mode=="hardware" then length==1 and ((.[0].dev // [])|length)>0
+		elif $mode=="software" then length==1
+		else length==0 end' >/dev/null || return 1
+	case "$mode" in
+		hardware|software)
+			# nft 1.1.6 omits flowtable flags in JSON.
+			rendered=$(nft list flowtable inet zapret2 ft) || return 1
+			if printf '%s\n' "$rendered" | grep -Eq '^[[:space:]]*flags[[:space:]]+.*offload([[:space:],;]|$)'; then
+				[ "$mode" = hardware ]
+			else
+				[ "$mode" = software ]
+			fi
+			;;
+	esac
+}
+
 verify() {
 	if [ "$enabled" = false ]; then
 		[ -z "$(pidof nfqws2 || true)" ] && table_quiescent zapret2
@@ -59,13 +79,8 @@ verify() {
 			waits=$((waits+1))
 		done
 		data=$(table) || return 1
-		printf '%s\n' "$data" | jq -e --arg mode "$mode" '
-			any(.nftables[] | .rule.expr[]?; (.queue.num? == 300)) and
-			([.nftables[] | .flowtable? // empty | select(.name=="ft")] |
-			 if $mode=="hardware" then length==1 and (((.[0].flags // [])|index("offload"))!=null) and
-			                            ((.[0].dev // [])|length)>0
-			 elif $mode=="software" then length==1 and (((.[0].flags // [])|index("offload"))==null)
-			 else length==0 end)' >/dev/null
+		printf '%s\n' "$data" | jq -e 'any(.nftables[] | .rule.expr[]?; .queue.num?==300)' >/dev/null &&
+			verify_flowtable "$data"
 	fi
 }
 
@@ -77,6 +92,7 @@ case "$operation" in
 			data='{"nftables":[]}'
 		else
 			data=$(table) || exit 1
+			verify_flowtable "$data" || exit 1
 		fi
 		{
 			printf '%s\n' "$data" | jq -ceS '

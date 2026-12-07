@@ -42,6 +42,16 @@ snapshot=$(active)
 jq -nc '{preset:"general (ALT3)",ws:"disabled",game:"disabled",ipset:"loaded",offload:"software",game_tcp:"",game_udp:"",
 	fakes:{discord:"original",game:"original"}}' | manager preview > preview.json
 jq -e '(.active|contains("--qnum=300")) and (.draft|contains("/active/ipset/")) and (.editor|contains("ipset/selected.txt"))' preview.json >/dev/null
+jq -nc '{action:"preview",args:{},contents:({preset:"general (ALT3)",ws:"disabled",game:"disabled",ipset:"loaded",
+	offload:"software",game_tcp:"",game_udp:"",fakes:{discord:"original",game:"original"}}|tojson)}' |
+	ucode tools/flowseal-rpc.uc call start | jq -e '.id' >/dev/null
+attempt=0
+while [ "$attempt" -lt 12 ]; do
+	if printf '{}' | ucode tools/flowseal-rpc.uc call job | jq -e '.job.preview.draft|contains("--qnum=300")' >/dev/null 2>&1; then break; fi
+	sleep 1
+	attempt=$((attempt+1))
+done
+[ "$attempt" -lt 12 ]
 jq -n --slurpfile p preview.json '{name:"Проверка ALT3",description:"Изолированная копия",text:$p[0].editor}' |
 	manager strategy-save
 [ "$snapshot" = "$(active)" ]
