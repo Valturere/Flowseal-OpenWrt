@@ -14,7 +14,11 @@ Keep a single active NFQUEUE processor. Turn off system-wide OpenWrt flow offloa
 
 ## Installation and upgrades
 
-Check the archive against the `SHA256SUMS` file from the GitHub Release and save a configuration backup on your computer. Extract the archive in a temporary directory on the router, change to that directory, and run `./install.sh verify`.
+Download the ARM64 installer and `SHA256SUMS` from the release page. Downloads from a public repository work without a GitHub PAT. See the third-party notices for the licensing status of the published binary package. [GitHub Releases](https://github.com/Valturere/Flowseal-OpenWrt/releases) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+
+Save both files in the same directory on your computer and run `sha256sum -c SHA256SUMS`. In PowerShell, run `Get-FileHash -Algorithm SHA256` with the archive name and compare the result with `SHA256SUMS`. Back up the router configuration. Transfer the verified archive to a temporary directory on the router, unpack it, and run `./install.sh verify` from that directory. [Backup and recovery](docs/BUILD-RESTORE.md)
+
+On OpenWrt 25.12, refresh the package index with `apk update` and install the dependencies you are missing. The manager requires `jq`, `flock`, `curl`, `ca-bundle`, and `ucode-mod-digest`. Install `kmod-nft-queue` from the feed for your firmware version. The conntrack and ethtool packages are needed only for their respective diagnostic and driver features. [OpenWrt package manager](https://openwrt.org/docs/guide-user/additional-software/apk)
 
 | Scenario | Commands |
 |---|---|
@@ -23,6 +27,8 @@ Check the archive against the `SHA256SUMS` file from the GitHub Release and save
 | Upgrading the 0.1.0 manager | Run `./install.sh upgrade` from the extracted archive. The active generation and its settings are retained. |
 
 Verify SSH access, internet access, and **Services → Zapret2 · Flowseal** in LuCI. Then immediately run `/opt/zapret2/install.sh confirm`. For a manager upgrade, run `/opt/zapret2/install.sh confirm-upgrade`. The installer restores the previous state if the operation is not confirmed within 180 seconds.
+
+Grant access to manager actions in LuCI only to trusted administrators. Preparing a Zapret2 release runs the candidate executable with the manager's privileges before installation is confirmed. Consider this when choosing a release. [Security and vulnerability reporting](SECURITY.md)
 
 ## Capture modes
 
@@ -60,4 +66,4 @@ Diagnostics show the installed versions, service status, capture settings, obser
 - [Flowseal](https://github.com/Flowseal/zapret-discord-youtube) provides the original strategies, lists, Lua, and fake files.
 - Flowseal-OpenWrt adds OpenWrt integration, LuCI, updates, and rollback.
 
-Flowseal-OpenWrt is maintained independently. The installer includes the Zapret2, Flowseal, and LuaJIT licenses. [Third-party notices and sources](THIRD_PARTY_NOTICES.md)
+Flowseal-OpenWrt is maintained independently of Zapret2 and Flowseal. Flowseal-OpenWrt's own code is licensed under MIT. Third-party components retain their own licenses. [Manager license](LICENSE) · [Third-party notices and sources](THIRD_PARTY_NOTICES.md)
