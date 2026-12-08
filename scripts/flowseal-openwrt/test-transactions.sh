@@ -53,6 +53,7 @@ same() {
 reject() { if "$@" > "$root/expected.log" 2>&1; then printf '%s\n' "Ожидается отказ: $*" >&2; exit 1; fi; }
 
 manager bootstrap
+manager capture-policy compatibility
 first=$(active)
 [ "$(manager update-lists)" = 'NO_CHANGE files=5' ]
 manager select 'general (ALT3)' ws-fake udp none
@@ -169,7 +170,7 @@ done
 same "$around"
 
 rpc() { ucode tools/flowseal-rpc.uc "$@"; }
-rpc list | jq -e 'keys==["get_list","get_strategy","job","start","status"]' >/dev/null
+rpc list | jq -e 'keys==["crash","diagnostics","get_list","get_strategy","job","start","status"]' >/dev/null
 printf '{}' | rpc call status | jq -e '.initialized and (.presets|length)==24' >/dev/null
 printf '%s' '{"name":"../../etc/passwd"}' | rpc call get_list | jq -e '.error' >/dev/null
 printf '%s' '{"action":"apply-core","args":{"sha256":"unexpected"},"contents":""}' |

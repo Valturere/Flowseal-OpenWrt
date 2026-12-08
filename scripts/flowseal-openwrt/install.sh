@@ -12,7 +12,7 @@ gate=/etc/init.d/flowseal-cutover
 saved=$root/cutover
 cron=/etc/crontabs/root
 lock=/var/lock/flowseal-lists/lock
-ui_paths='usr/libexec/rpcd/flowseal usr/share/luci/menu.d/luci-app-flowseal.json usr/share/rpcd/acl.d/luci-app-flowseal.json www/luci-static/resources/view/flowseal/manager.js'
+ui_paths='usr/libexec/rpcd/flowseal usr/share/luci/menu.d/luci-app-flowseal.json usr/share/rpcd/acl.d/luci-app-flowseal.json www/luci-static/resources/view/flowseal/manager.js www/luci-static/resources/view/flowseal/manager.css usr/lib/lua/luci/i18n/flowseal.ru.lmo'
 
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 exists() { [ -e "$1" ] || [ -L "$1" ]; }
@@ -55,13 +55,20 @@ verify_bundle() {
 }
 
 stage() {
-	local source tmp
+	local source tmp orphan
 	source=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 	verify_bundle "$source"
+	updater_lock 0 || fail 'Updater или установщик занят'
 	! exists "$root" || fail 'Каталог /opt/zapret2 уже существует'
-	df -k /opt | awk 'END {exit !($4>=8192)}' || fail 'Недостаточно места в overlay'
+	for orphan in /opt/.flowseal-stage.??????; do
+		exists "$orphan" || continue
+		rm -rf -- "$orphan"
+	done
+	df -k / | awk 'END {exit !($4>=8192)}' || fail 'Недостаточно места в overlay'
+	mkdir -p -m 755 /opt
 	tmp=$(mktemp -d /opt/.flowseal-stage.XXXXXX)
 	trap 'rm -rf -- "$tmp"' EXIT
+	trap 'exit 1' HUP INT TERM
 	(cd "$source"; tar -cf - common init.d ipset flowseal seed luci install.sh manifest.json) |
 		(cd "$tmp"; tar -xf -)
 	verify_bundle "$tmp"
@@ -86,6 +93,35 @@ links_remove() {
 	for p in $ui_paths; do
 		if [ -f "/$p" ] && [ ! -L "/$p" ] && cmp -s "/$p" "$root/luci/$p"; then rm -f "/$p"; fi
 	done
+	if [ -f /etc/init.d/flowseal-manager ] && cmp -s /etc/init.d/flowseal-manager "$tool/boot.sh"; then
+		/etc/init.d/flowseal-manager disable
+		rm -f -- /etc/init.d/flowseal-manager
+	fi
+	for p in /etc/hotplug.d/iface/92-flowseal-rx-gro /etc/hotplug.d/net/92-flowseal-rx-gro; do
+		if [ -f "$p" ] && cmp -s "$p" "$tool/rx-gro-hotplug.sh"; then rm -f -- "$p"; fi
+	done
+}
+install_ui() {
+	local p kind
+	for p in $ui_paths; do
+		mkdir -p "/${p%/*}"
+		cp -p "$root/luci/$p" "/$p"
+	done
+	chmod 755 /www/luci-static/resources/view/flowseal
+	cp -p "$tool/boot.sh" /etc/init.d/flowseal-manager
+	/etc/init.d/flowseal-manager enable
+	for kind in iface net; do
+		mkdir -p "/etc/hotplug.d/$kind"
+		cp -p "$tool/rx-gro-hotplug.sh" "/etc/hotplug.d/$kind/92-flowseal-rx-gro"
+	done
+	/etc/init.d/rpcd reload
+}
+check_install_paths() {
+	local p
+	for p in $ui_paths; do ! exists "/$p" || fail "Путь уже занят: /$p"; done
+	for p in /etc/init.d/flowseal-manager /etc/hotplug.d/iface/92-flowseal-rx-gro /etc/hotplug.d/net/92-flowseal-rx-gro; do
+		! exists "$p" || fail "Путь уже занят: $p"
+	done
 }
 
 restore_cron() {
@@ -99,7 +135,7 @@ restore_cron() {
 }
 
 rollback() {
-	[ -f "$saved/old-cron" ] || fail 'Состояние Zapret1 не сохранено'
+	[ -f "$saved/old-cron" ] || [ -f "$saved/clean" ] || fail 'Состояние установки не сохранено'
 	updater_lock 20 || fail 'Общая блокировка занята'
 	if [ -x "$next" ] && [ "$(readlink "$next")" = "$root/init.d/openwrt/zapret2" ]; then
 		FLOWSEAL_INTERNAL_START=1 "$next" stop || true
@@ -109,7 +145,7 @@ rollback() {
 	. "$tool/nft-state.sh"
 	table_quiescent zapret2 || fail 'После остановки остались активные правила Zapret2'
 	"$tool/cron-sync.sh" remove
-	restore_cron
+	[ -f "$saved/clean" ] || restore_cron
 	if [ -f "$saved/old-enabled" ]; then "$old" enable; fi
 	if [ -f "$saved/old-running" ]; then
 		[ -n "$(pidof nfqws || true)" ] || "$old" start
@@ -120,21 +156,26 @@ rollback() {
 	links_remove
 	/etc/init.d/rpcd reload || true
 	sync
-	printf '%s\n' 'Прежняя установка Zapret1 восстановлена'
+	printf '%s\n' 'Прежнее состояние восстановлено'
 }
 
 activate() {
-	local scratch commit name
+	local scratch commit name orphan
 	[ -f "$root/manifest.json" ] && [ -x "$old" ] || fail 'Начальный комплект отсутствует'
 	! exists "$saved" && ! exists "$next" && ! exists "$hotplug" &&
 		! exists "$gate" && ! exists "$root/config" || fail 'Обнаружено существующее развёртывание'
-	for name in $ui_paths; do ! exists "/$name" || fail "Путь уже занят: /$name"; done
+	check_install_paths
 	[ "$(uci -q get zapret.config.FLOWOFFLOAD)" = software ] || fail 'Требуется software flow offloading'
 	[ -n "$(pidof nfqws || true)" ] && [ -z "$(pidof nfqws2 || true)" ] || fail 'Неожиданное состояние обработчиков'
 	[ -f "$cron" ] || fail 'Отсутствует исходный cron'
 	updater_lock 0 || fail 'Updater занят'
+	for orphan in "$root/".cutover.??????; do
+		exists "$orphan" || continue
+		rm -rf -- "$orphan"
+	done
 	scratch=$(mktemp -d "$root/.cutover.XXXXXX")
 	trap 'rm -rf -- "$scratch"' EXIT
+	trap 'exit 1' HUP INT TERM
 	awk '$6=="/root/update-flowseal-lists.sh"' "$cron" > "$scratch/old-cron"
 	[ "$(wc -l < "$scratch/old-cron")" -eq 1 ] || fail 'Ожидается одна запись действующего updater'
 	: > "$scratch/old-running"
@@ -156,7 +197,6 @@ activate() {
 	printf '%s %s\n' "$$" "$(birth "$$")" > "$saved/pending"
 	sync
 	trap 'ret=$?; exec 9>&- 7>&-; if [ "$ret" -ne 0 ]; then "$root/install.sh" rollback || true; fi' EXIT
-	trap 'exit 1' HUP INT TERM
 	ln -s "$tool/cutover-init.sh" "$gate"
 	"$gate" enable
 	(trap '' HUP; sleep 180; exec "$root/install.sh" expire-timer) \
@@ -177,23 +217,49 @@ activate() {
 	ln -s "$root/managed/active/config" "$root/config"
 	: > "$root/managed-runtime-enabled"
 	mkdir -p "$saved/defaults"
-	printf '%s\n' '{"update_at":"05:30"}' > "$saved/defaults/settings.json"
+	printf '%s\n' '{"update_at":"05:30","schedule_zone":"system"}' > "$saved/defaults/settings.json"
 	"$tool/cron-sync.sh" sync "$saved/defaults"
 	rm -rf "$saved/defaults"
 	FLOWSEAL_INITIAL_PRESET='general (ALT3)' "$tool/manager.sh" bootstrap 7>&-
 	"$tool/manager.sh" enable true 7>&-
-	for name in $ui_paths; do
-		mkdir -p "/$(dirname "$name")"
-		cp "$root/luci/$name" "/$name"
-	done
-	# uhttpd must be able to traverse and read the public LuCI view.
-	chmod 755 /www/luci-static/resources/view/flowseal
-	chmod 644 /www/luci-static/resources/view/flowseal/manager.js
-	/etc/init.d/rpcd reload
+	install_ui
 	"$next" enable
 	printf '%s\n' 'Проверьте доступ и выполните confirm в течение 180 секунд. Иначе роутер вернёт Zapret1.'
 }
 
+activate_clean() {
+	local p seed=$root/seed
+	[ -f "$root/manifest.json" ] && [ -x "$seed/nfq2/nfqws2" ] &&
+		[ ! -e "$root/managed/state.json" ] || fail 'Начальный комплект отсутствует'
+	for p in "$old" "$saved" "$next" "$hotplug" "$gate" "$root/config"; do
+		! exists "$p" || fail "Путь уже занят: $p"
+	done
+	[ -z "$(pidof nfqws || true)" ] && [ -z "$(pidof nfqws2 || true)" ] ||
+		fail 'Обнаружен работающий обработчик NFQUEUE'
+	[ "$(uci -q get 'firewall.@defaults[0].flow_offloading' || true)" != 1 ] ||
+		fail 'В firewall OpenWrt уже включено общее ускорение'
+	check_install_paths
+	updater_lock 0 || fail 'Updater занят'
+	mkdir -p "$saved"
+	: > "$saved/clean"
+	printf '%s %s\n' "$$" "$(birth "$$")" > "$saved/pending"
+	sync
+	trap 'ret=$?; exec 9>&- 7>&-; if [ "$ret" -ne 0 ]; then "$root/install.sh" rollback || true; fi' EXIT
+	trap 'exit 1' HUP INT TERM
+	ln -s "$tool/cutover-init.sh" "$gate"
+	"$gate" enable
+	(trap '' HUP; sleep 180; exec "$root/install.sh" expire-timer) </dev/null >/dev/null 2>&1 9>&- 7>&- &
+	ln -s "$root/init.d/openwrt/zapret2" "$next"
+	ln -s "$root/init.d/openwrt/90-zapret2" "$hotplug"
+	ln -s "$root/managed/active/config" "$root/config"
+	: > "$root/managed-runtime-enabled"
+	exec 9>&-
+	"$tool/manager.sh" bootstrap 7>&-
+	"$tool/manager.sh" enable true 7>&-
+	install_ui
+	"$next" enable
+	printf '%s\n' 'Проверьте доступ и выполните confirm в течение 180 секунд.'
+}
 confirm() {
 	[ -f "$saved/pending" ] || fail 'Переключение не ожидает подтверждения'
 	"$tool/manager.sh" recover
@@ -224,9 +290,13 @@ expire_timer() {
 
 [ "$#" -eq 1 ] || fail 'Команды: verify, stage, activate, confirm, rollback, remove'
 case "$1" in
+	upgrade) source=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P); exec "$source/flowseal/upgrade.sh" begin "$source" ;;
+	confirm-upgrade) exec "$root/flowseal/upgrade.sh" confirm ;;
+	rollback-upgrade) exec "$root/manager-upgrade/guard.sh" expire ;;
 	verify) verify_bundle "$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)" ;;
 	stage) stage ;;
 	activate) cutover_lock; activate ;;
+	activate-clean) cutover_lock; activate_clean ;;
 	confirm) cutover_lock; confirm ;;
 	rollback) cutover_lock; rollback ;;
 	expire) cutover_lock; [ ! -f "$saved/pending" ] || rollback ;;
@@ -234,7 +304,7 @@ case "$1" in
 	remove)
 		cutover_lock
 		[ -f "$root/manifest.json" ] || fail 'Комплект отсутствует'
-		if [ -f "$saved/old-cron" ]; then rollback; fi
+		if [ -f "$saved/old-cron" ] || [ -f "$saved/clean" ]; then rollback; fi
 		! exists "$next" && ! exists "$hotplug" && ! exists "$gate" || fail 'Сначала снимите активную интеграцию'
 		[ -z "$(pidof nfqws2 || true)" ] || fail 'nfqws2 ещё работает'
 		rm -rf -- "$root"

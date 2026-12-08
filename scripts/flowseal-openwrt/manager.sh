@@ -13,11 +13,13 @@ CONTRACT=$TOOL/contract.json
 WORK=
 
 . "$TOOL/store.sh"
+. "$TOOL/capture.sh"
 . "$TOOL/profiles.sh"
 
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 adapt() { local command=$1; shift; ucode "$TOOL/flowseal.uc" "$command" "$CONTRACT" "$@"; }
 setting() { jq -er --arg key "$1" '.[$key]' "$2/settings.json"; }
+release_call() { FLOWSEAL_RELEASE_WORKSPACE=$WORK "$TOOL/release.sh" "$@"; }
 
 lock_begin() {
 	local parent
@@ -30,15 +32,15 @@ lock_begin() {
 }
 
 private_dir() {
-	mkdir -p "$1"
-	[ -d "$1" ] && [ ! -L "$1" ] && [ "$(ucode "$TOOL/flowseal.uc" owner "$1")" = 0 ]
+	[ -d "$1" ] || mkdir -m "${2:-700}" -p "$1" || return 1
+	[ ! -L "$1" ] && [ "$(ucode "$TOOL/flowseal.uc" owner "$1")" = 0 ] || return 1
+	[ "$#" -eq 1 ] || [ -n "$(find "$1" -maxdepth 0 -perm "$2" -print)" ] || chmod "$2" "$1"
 }
 
 work_begin() {
 	awk '/^MemAvailable:/ {exit !($2 >= 24576)}' /proc/meminfo || fail 'Недостаточно RAM'
 	df -k /tmp | awk 'END {exit !($4>=8192)}' || fail 'Недостаточно места в /tmp'
-	private_dir "$VOLATILE" || fail 'Небезопасный временный каталог'
-	chmod 755 "$VOLATILE"
+	private_dir "$VOLATILE" 755 || fail 'Небезопасный временный каталог'
 	for orphan in "$VOLATILE/work."*; do
 		[ ! -d "$orphan" ] || rm -rf -- "$orphan"
 	done
@@ -49,11 +51,12 @@ work_begin() {
 }
 
 render_image() {
-	local image=$1 root=$2 ws game ipset name offload enabled
+	local image=$1 root=$2 ws game ipset name offload enabled capture
 	name=$(setting preset "$image"); ws=$(setting ws "$image"); game=$(setting game "$image")
 	ipset=$(setting ipset "$image"); offload=$(setting offload "$image")
 	enabled=$(jq -er '.enabled | if type=="boolean" then (if . then 1 else 0 end) else error("enabled") end' "$image/settings.json")
 	case "$offload" in software|hardware|none|donttouch) ;; *) fail 'Выберите режим ускорения маршрутизации.' ;; esac
+	capture=$(capture_settings "$image/settings.json") || fail 'Проверьте режим перехвата, окна пакетов и YouTube WS.'
 	local tcp udp
 	tcp=$(jq -r '.game_tcp // ""' "$image/settings.json"); udp=$(jq -r '.game_udp // ""' "$image/settings.json")
 	case "$name" in
@@ -68,9 +71,8 @@ render_image() {
 		printf '%s\n' 'FWTYPE=nftables' "NFQWS2_ENABLE=$enabled" "INIT_APPLY_FW=$enabled" \
 			'DISABLE_IPV6=1' 'DISABLE_CUSTOM=1' 'MODE_FILTER=none' 'QNUM=300' \
 			'POSTNAT=1' 'FILTER_TTL_EXPIRED_ICMP=1' 'DESYNC_MARK=0x40000000' 'DESYNC_MARK_POSTNAT=0x20000000' \
-			"FLOWOFFLOAD=$offload" "NFQWS2=$root/nfq2/nfqws2" "NFQWS2_OPT=''" "FLOWSEAL_ARGSFILE=$root/active.args" \
-			"NFQWS2_PORTS_TCP=''" "NFQWS2_PORTS_UDP=''"
-		jq -r '.capture | "NFQWS2_PORTS_TCP_KEEPALIVE=\(.tcp|@sh)\nNFQWS2_PORTS_UDP_KEEPALIVE=\(.udp|@sh)\nNFQWS2_TCP_PKT_IN=\(.tcp_reply)\nNFQWS2_UDP_PKT_IN=\(.udp_reply)"' "$WORK/render.json"
+			"FLOWOFFLOAD=$offload" "NFQWS2=$root/nfq2/nfqws2" "NFQWS2_OPT=''" "FLOWSEAL_ARGSFILE=$root/active.args"
+		render_capture "$capture" "$WORK/render.json"
 	} > "$WORK/config"
 }
 
@@ -130,7 +132,10 @@ apply_image() {
 	local id
 	validate_runtime "$IMAGE" "${2:-selected}"
 	id=$(publish_image "$IMAGE") || fail 'Не удалось сохранить проверенное поколение'
-	switch_generation "$id" "$1" || fail 'Применение не подтверждено'
+	if ! switch_generation "$id" "$1"; then
+		[ -e "$HOME_DIR/pending" ] || prune || true
+		fail 'Применение не подтверждено'
+	fi
 	prune
 }
 
@@ -148,7 +153,7 @@ bootstrap() {
 	done
 	find "$image" -type d -exec chmod 755 {} \;
 	jq -n --arg preset "${FLOWSEAL_INITIAL_PRESET:-general}" \
-		'{preset:$preset,ws:"disabled",game:"disabled",ipset:"loaded",offload:"software",auto_lists:true,update_at:"05:30",enabled:false}' \
+		'{preset:$preset,ws:"disabled",game:"disabled",ipset:"loaded",offload:"software",capture_policy:"performance",auto_lists:true,update_at:"05:30",schedule_zone:"system",auto_releases:true,release_at:"05:45",enabled:false}' \
 		> "$image/settings.json"
 	jq '{tag:.known.core.tag,commit:.known.core.commit,binary_sha256:.known.core.binary_sha256,lua_abi:.coreabi}' \
 		"$CONTRACT" > "$image/core.json"
@@ -172,7 +177,7 @@ prepare() {
 	local kind=$1 tag=$2 dest artifact
 	work_begin
 	dest=$WORK/candidate
-	"$TOOL/release.sh" "prepare-$kind" "$tag" "$dest"
+	release_call "prepare-$kind" "$tag" "$dest"
 	if [ "$kind" = flow ]; then
 		artifact=$(hash "$dest/SHA256SUMS")
 		"$TOOL/release.sh" compare "$HOME_DIR/active/catalog.json" "$dest/catalog.json"
@@ -236,6 +241,14 @@ change_settings() {
 	work_begin
 	copy_image
 	case "$command" in
+		configure-v2)
+			[ "$#" -eq 0 ]
+			read_profile_draft
+			jq -e --arg base "$ACTIVE" '.base==$base' "$WORK/preview" >/dev/null ||
+				fail 'Настройки изменились. Обновите страницу.'
+			merge_profile_draft
+			select_profile "$(jq -er .preset "$WORK/settings")" "$IMAGE"
+			;;
 		configure)
 			[ "$#" -eq 7 ] || [ "$#" -eq 9 ] || fail 'Проверьте параметры стратегии.'
 			case "$5" in software|hardware|none|donttouch) ;; *) fail 'Выберите режим ускорения маршрутизации.' ;; esac
@@ -258,6 +271,15 @@ change_settings() {
 			[ "$#" -eq 1 ]
 			case "$1" in software|hardware|none|donttouch) ;; *) fail 'Выберите режим ускорения маршрутизации.' ;; esac
 			jq --arg value "$1" '.offload=$value' "$IMAGE/settings.json" > "$WORK/settings"
+			;;
+		capture-policy)
+			[ "$#" -eq 1 ] || fail 'Укажите режим перехвата.'
+			case "$1" in
+				performance) jq '.capture_policy="performance"' "$IMAGE/settings.json" > "$WORK/settings" ;;
+				compatibility) jq 'del(.capture_policy)' "$IMAGE/settings.json" > "$WORK/settings" ;;
+				custom) jq '.capture_policy="custom" | .capture_windows //= {tcp_out:20,tcp_in:10,udp_out:5,udp_in:3}' "$IMAGE/settings.json" > "$WORK/settings" ;;
+				*) fail 'Неизвестный режим перехвата.' ;;
+			esac
 			;;
 		enable|auto-lists)
 			[ "$#" -eq 1 ]
@@ -294,7 +316,7 @@ validate_user_list() {
 }
 
 lists_config() {
-	local name action=metadata time zone enabled
+	local name action=metadata time zone enabled release_at auto_releases
 	work_begin
 	copy_image
 	head -c 6291457 > "$WORK/lists-input.json"
@@ -303,11 +325,17 @@ lists_config() {
 	jq -e --arg base "$ACTIVE" --slurpfile contract "$CONTRACT" '
 		.base==$base and (.enabled|type)=="boolean" and (.time|type)=="string" and
 		(.zone|type)=="string" and (.lists|type)=="object" and
+		((has("release_at")|not) or (.release_at|type)=="string") and
+		((has("auto_releases")|not) or (.auto_releases|type)=="boolean") and
 		((.lists|keys_unsorted)-$contract[0].custom_lists|length)==0 and
 		(all(.lists[]; type=="string" and (contains("\u0000")|not)))
 	' "$input" >/dev/null || fail 'Настройки списков изменились или не прошли проверку. Черновик сохранён в LuCI.'
 	time=$(jq -er '.time' "$input"); zone=$(jq -er '.zone' "$input"); enabled=$(jq -r '.enabled' "$input")
-	printf '%s\n' "$time" | grep -Eq '^([01][0-9]|2[0-3]):[0-5][0-9]$' || fail 'Укажите время обновления в формате ЧЧ:ММ.'
+	release_at=$(jq -r '.release_at // ""' "$input")
+	auto_releases=$(jq -c '.auto_releases' "$input")
+	for name in "$time" "${release_at:-05:45}"; do
+		printf '%s\n' "$name" | grep -Eq '^([01][0-9]|2[0-3]):[0-5][0-9]$' || fail 'Укажите время обновления в формате ЧЧ:ММ.'
+	done
 	printf '%s\n' "$zone" | grep -Eq '^(system|[+-](0[0-9]|1[0-3]):[0-5][0-9]|[+-]14:00)$' ||
 		fail 'Выберите системный часовой пояс или укажите смещение вида +04:00.'
 	jq -r '.lists|keys[]' "$input" > "$WORK/list-names"
@@ -319,9 +347,12 @@ lists_config() {
 			action=restart
 		fi
 	done < "$WORK/list-names"
-	jq --arg time "$time" --arg zone "$zone" --argjson enabled "$enabled" '
+	jq --arg time "$time" --arg zone "$zone" --argjson enabled "$enabled" \
+		--arg release "$release_at" --argjson check "$auto_releases" '
 		.update_at=$time | .auto_lists=$enabled |
-		if $zone=="+04:00" and .schedule_zone==null then . else .schedule_zone=$zone end
+		(if $zone=="+04:00" and .schedule_zone==null then . else .schedule_zone=$zone end) |
+		(if $release=="" or ($release=="05:45" and .release_at==null) then . else .release_at=$release end) |
+		if $check==null then . else .auto_releases=$check end
 	' "$IMAGE/settings.json" > "$WORK/settings"
 	mv -f "$WORK/settings" "$IMAGE/settings.json"
 	apply_image "$action"
@@ -342,9 +373,10 @@ user_list() {
 check_release() {
 	work_begin
 	local flow core
-	flow=$("$TOOL/release.sh" latest flowseal)
-	core=$("$TOOL/release.sh" latest core)
-	jq -n --arg flowseal "$flow" --arg core "$core" '{flowseal:$flowseal,core:$core}' > "$WORK/checked"
+	flow=$(release_call latest flowseal)
+	core=$(release_call latest core)
+	jq -n --arg flowseal "$flow" --arg core "$core" --arg at "$(date -u +%FT%TZ)" \
+		'{flowseal:$flowseal,core:$core,at:$at}' > "$WORK/checked"
 	mv -f "$WORK/checked" "$VOLATILE/available.json"
 	cat "$VOLATILE/available.json"
 }
@@ -371,9 +403,8 @@ repair_service() {
 [ "$#" -gt 0 ] || fail 'Требуется команда'
 command=$1; shift
 lock_begin
-private_dir "$HOME_DIR" && private_dir "$HOME_DIR/generations" && private_dir "$HOME_DIR/objects" ||
+private_dir "$HOME_DIR" 755 && private_dir "$HOME_DIR/generations" 755 && private_dir "$HOME_DIR/objects" ||
 	fail 'Небезопасный каталог состояния'
-chmod 755 "$HOME_DIR" "$HOME_DIR/generations"
 [ "$command" != bootstrap ] || { [ "$#" -eq 0 ]; bootstrap; exit; }
 if [ "$command" = before-start ]; then
 	[ "$#" -eq 0 ]
@@ -381,6 +412,7 @@ if [ "$command" = before-start ]; then
 	[ -z "$(pidof nfqws2 || true)" ] || mode=running
 	recover_pending "$mode" && verify_image "$(state_active)" &&
 		[ "$(readlink "$HOME_DIR/active")" = "generations/$(state_active)" ] || fail 'Восстановление прервало запуск'
+	"$TOOL/cron-sync.sh" sync "$HOME_DIR/active"
 	exit
 fi
 if [ "$command" = preview ]; then
@@ -389,6 +421,7 @@ if [ "$command" = preview ]; then
 	exit
 fi
 recover_pending running || fail 'Не удалось восстановить последнее подтверждённое поколение'
+prune_scratch || fail 'Не удалось очистить временные файлы хранилища'
 case "$command" in
 	status)
 		[ "$#" -eq 0 ]
@@ -402,7 +435,15 @@ case "$command" in
 	check-release) [ "$#" -eq 0 ]; check_release ;;
 	prepare-flow|prepare-core) [ "$#" -eq 1 ]; prepare "${command#prepare-}" "$1" ;;
 	apply-flow|apply-core) [ "$#" -eq 1 ]; apply_release "${command#apply-}" "$1" ;;
-	select|configure|offload|enable|auto-lists|schedule) change_settings "$command" "$@" ;;
+	cancel-flow|cancel-core)
+		[ "$#" -eq 0 ]
+		rm -rf -- "$VOLATILE/pending-${command#cancel-}"
+		;;
+	rx-gro)
+		[ "$#" -eq 2 ]
+		"$TOOL/rx-gro.sh" set "$1" "$2"
+		;;
+	select|configure|configure-v2|offload|enable|auto-lists|schedule|capture-policy) change_settings "$command" "$@" ;;
 	set-user-list) [ "$#" -eq 1 ]; user_list "$1" ;;
 	lists-config) [ "$#" -eq 0 ]; lists_config ;;
 	strategy-save) [ "$#" -eq 0 ]; strategy_save ;;
@@ -415,7 +456,7 @@ case "$command" in
 		;;
 	update-lists)
 		{ [ "$#" -eq 0 ] || { [ "$#" -eq 1 ] && [ "$1" = scheduled ]; }; } || fail 'Недопустимый режим updater'
-		repair_service; . "$TOOL/lists.sh"; update_lists "$@"
+		repair_service; prune; . "$TOOL/lists.sh"; update_lists "$@"
 		;;
 	apply-lists) [ "$#" -eq 1 ]; repair_service; . "$TOOL/lists.sh"; apply_lists "$1" ;;
 	recover) [ "$#" -eq 0 ]; repair_service ;;

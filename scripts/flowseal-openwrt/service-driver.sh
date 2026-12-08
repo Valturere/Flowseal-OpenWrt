@@ -8,6 +8,7 @@ operation=$1
 root=$2
 tool=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 . "$tool/nft-state.sh"
+. "$tool/capture.sh"
 [ "$root" = /opt/zapret2/managed/active ] || exit 1
 [ -f /opt/zapret2/managed-runtime-enabled ] && [ -x /etc/init.d/zapret2 ] || {
 	printf '%s\n' 'Управляемая служба ещё не установлена' >&2
@@ -74,12 +75,17 @@ verify() {
 	else
 		local data waits=0
 		while ! process; do
-			[ "$waits" -lt 12 ] || return 1
-			sleep 0.25
+			[ "$waits" -lt 4 ] || return 1
+			sleep 1
 			waits=$((waits+1))
 		done
 		data=$(table) || return 1
-		printf '%s\n' "$data" | jq -e 'any(.nftables[] | .rule.expr[]?; .queue.num?==300)' >/dev/null &&
+		local expected=true policy
+		policy=$(capture_settings "$root/settings.json") || return 1
+		if printf '%s\n' "$policy" | jq -e '.mode=="custom" and ([.tcp_out,.tcp_in,.udp_out,.udp_in]|all(.==0))' >/dev/null; then
+			expected=false
+		fi
+		printf '%s\n' "$data" | jq -e --argjson expected "$expected" 'any(.nftables[] | .rule.expr[]?; .queue.num?==300)==$expected' >/dev/null &&
 			verify_flowtable "$data"
 	fi
 }

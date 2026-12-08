@@ -172,25 +172,37 @@ switch_generation() {
 	fi
 }
 
+prune_scratch() {
+	local path
+	[ ! -e "$HOME_DIR/pending" ] && [ ! -L "$HOME_DIR/pending" ] || return 1
+	for path in "$HOME_DIR/".write.?????? "$HOME_DIR/".link.?????? \
+		"$HOME_DIR/generations/".build.?????? "$HOME_DIR/objects/".new.??????; do
+		[ -e "$path" ] || [ -L "$path" ] || continue
+		rm -rf -- "$path" || return 1
+	done
+}
 prune() {
 	local active previous runtime= executable pid path id
-	[ ! -e "$HOME_DIR/pending" ] || return 1
+	prune_scratch || return 1
 	active=$(state_active) && previous=$(state_previous) || return 1
 	verify_image "$active" || return 1
 	[ -z "$previous" ] || verify_image "$previous" || return 1
 	# Metadata transactions leave the process on its already-resolved paths.
-	pid=$(pidof nfqws2 2>/dev/null || true)
-	case "$pid" in
-		''|*[!0-9]*) ;;
-		*) executable=$(readlink "/proc/$pid/exe" 2>/dev/null || true)
-		   case "$executable" in "$HOME_DIR"/generations/*/nfq2/nfqws2)
-			 runtime=${executable%/nfq2/nfqws2}; runtime=${runtime##*/}
-		   esac ;;
-	esac
-	for path in "$HOME_DIR/generations/"* "$HOME_DIR/generations/.build."*; do
+	for pid in $(pidof nfqws2 2>/dev/null || true); do
+		case "$pid" in *[!0-9]*) continue ;; esac
+		executable=$(readlink "/proc/$pid/exe" 2>/dev/null) || continue
+		case "$executable" in "$HOME_DIR"/generations/*/nfq2/nfqws2)
+			path=${executable%/nfq2/nfqws2}
+			runtime="$runtime ${path##*/}" ;;
+		esac
+	done
+	for path in "$HOME_DIR/generations/"*; do
 		[ ! -d "$path" ] && continue
 		id=$(basename -- "$path")
-		[ "$id" = "$active" ] || [ "$id" = "$previous" ] || [ "$id" = "$runtime" ] || rm -rf -- "$path" || return 1
+		case " $active $previous $runtime " in
+			*" $id "*) ;;
+			*) rm -rf -- "$path" || return 1 ;;
+		esac
 	done
 	ucode "$TOOL/flowseal.uc" unused-objects "$HOME_DIR/objects" |
 		while IFS= read -r path; do rm -f -- "$HOME_DIR/objects/$path" || exit 1; done

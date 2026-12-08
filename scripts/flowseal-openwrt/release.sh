@@ -29,7 +29,7 @@ fetch() {
 }
 
 workspace() {
-	WORK=$(mktemp -d /tmp/flowseal-release.XXXXXX)
+	WORK=$(mktemp -d "${FLOWSEAL_RELEASE_WORKSPACE:-/tmp}/flowseal-release.XXXXXX")
 	trap 'rm -rf -- "$WORK"' EXIT
 	trap 'exit 1' HUP INT TERM
 }

@@ -104,6 +104,23 @@ stage_fakes() {
 	done
 }
 
+read_profile_draft() {
+	head -c 65537 > "$WORK/preview"
+	[ "$(wc -c < "$WORK/preview")" -le 65536 ] || fail 'Набор параметров слишком велик.'
+	jq -e 'type=="object" and (.preset|type)=="string" and (.ws|type)=="string" and
+		(.game|type)=="string" and (.ipset|type)=="string" and (.offload|type)=="string" and
+		(.game_tcp|type)=="string" and (.game_udp|type)=="string" and (.fakes|type)=="object" and
+		((has("capture_policy")|not) or (.capture_policy|in({"performance":1,"compatibility":1,"custom":1}))) and
+		((has("capture_windows")|not) or (.capture_windows|type)=="object")
+	' "$WORK/preview" >/dev/null || fail 'Проверьте параметры стратегии и перехвата.'
+}
+
+merge_profile_draft() {
+	jq --slurpfile draft "$WORK/preview" '
+		.+($draft[0]|with_entries(select(.key|IN("preset","ws","game","ipset","offload","game_tcp","game_udp","fakes","capture_policy","capture_windows"))))' \
+		"$IMAGE/settings.json" > "$WORK/settings"
+}
+
 preview_profile() {
 	local name
 	work_begin
@@ -112,14 +129,8 @@ preview_profile() {
 	IMAGE=$WORK/image
 	mkdir -m 755 "$IMAGE"
 	cp -R "$HOME_DIR/active/." "$IMAGE/"
-	head -c 65537 > "$WORK/preview"
-	[ "$(wc -c < "$WORK/preview")" -le 65536 ] || fail 'Набор параметров слишком велик.'
-	jq -e 'type=="object" and (.preset|type)=="string" and (.ws|type)=="string" and
-		(.game|type)=="string" and (.ipset|type)=="string" and (.offload|type)=="string" and
-		(.game_tcp|type)=="string" and (.game_udp|type)=="string" and (.fakes|type)=="object"
-	' "$WORK/preview" >/dev/null || fail 'Проверьте параметры предварительного просмотра.'
-	jq --slurpfile draft "$WORK/preview" '.+($draft[0]|{preset,ws,game,ipset,offload,game_tcp,game_udp,fakes})' \
-		"$IMAGE/settings.json" > "$WORK/settings"
+	read_profile_draft
+	merge_profile_draft
 	mv -f "$WORK/settings" "$IMAGE/settings.json"
 	name=$(setting preset "$IMAGE")
 	select_profile "$name" "$IMAGE"
@@ -130,7 +141,7 @@ preview_profile() {
 		*) adapt editor "$IMAGE/catalog.json" "$name" > "$WORK/editor" ;;
 	esac
 	jq -nc --rawfile draft "$WORK/args" --rawfile live "$HOME_DIR/active/active.args" \
-		--rawfile config "$WORK/config" --rawfile editor "$WORK/editor" \
+		--rawfile config "$WORK/config" --rawfile liveConfig "$HOME_DIR/active/config" --rawfile editor "$WORK/editor" \
 		--slurpfile settings "$HOME_DIR/active/settings.json" \
-		'{draft:$draft,active:$live,capture:$config,editor:$editor,activePreset:$settings[0].preset}'
+		'{draft:$draft,active:$live,capture:$config,activeCapture:$liveConfig,editor:$editor,activePreset:$settings[0].preset}'
 }

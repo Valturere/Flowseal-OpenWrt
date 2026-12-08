@@ -7,7 +7,7 @@ ram=${FLOWSEAL_JOBS:-/tmp/flowseal-jobs}
 
 valid_action() {
 	case "$1" in
-		configure|enable|restart|revert|recover|auto-lists|schedule|set-user-list|lists-config|update-lists|apply-lists|check-release|prepare-flow|prepare-core|apply-flow|apply-core|preview|strategy-save|strategy-delete|autostart) return 0 ;;
+		configure|configure-v2|enable|restart|revert|recover|auto-lists|schedule|set-user-list|lists-config|update-lists|apply-lists|check-release|prepare-flow|prepare-core|apply-flow|apply-core|cancel-flow|cancel-core|preview|strategy-save|strategy-delete|autostart|rx-gro) return 0 ;;
 	esac
 	return 1
 }
@@ -52,13 +52,13 @@ input=
 if [ "$1" = --input ]; then
 	[ "$#" -ge 3 ] || exit 1
 	input=$2
-	printf '%s\n' "$input" | grep -Eq '^/tmp/flowseal-rpc\.[A-Za-z0-9]+/input$' || exit 1
-	[ -f "$input" ] && [ ! -L "$input" ] || exit 1
+	printf '%s\n' "$input" | grep -Eq '^/proc/[1-9][0-9]*/fd/[0-9]+$' || exit 1
+	[ -f "$input" ] && readlink "$input" | grep -Eq '^/tmp/flowseal-rpc\.[A-Za-z0-9]{6} \(deleted\)$' || exit 1
 	shift 2
 	case "$1" in
 		set-user-list) limit=262144 ;;
 		lists-config) limit=6291456 ;;
-		preview|strategy-save) limit=65536 ;;
+		preview|strategy-save|configure-v2) limit=65536 ;;
 		*) exit 1 ;;
 	esac
 	[ "$(wc -c < "$input")" -le "$limit" ] || exit 1

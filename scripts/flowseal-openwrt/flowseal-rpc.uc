@@ -1,7 +1,7 @@
 #!/usr/bin/ucode
 'use strict';
 
-import { readfile, lstat, stat, lsdir, mkdtemp, writefile, unlink, rmdir, popen } from 'fs';
+import { readfile, lstat, stat, lsdir, mkstemp, readlink, popen } from 'fs';
 import { sha256 } from 'digest';
 
 const state = getenv("FLOWSEAL_STATE") || "/opt/zapret2/managed";
@@ -25,9 +25,11 @@ function object(path, limit) {
 	try { return json(raw); } catch (e) { return null; }
 }
 
-function command(argv, limit) {
+function command(argv, limit, close_fd) {
 	// OpenWrt's ucode fs.popen accepts a command string. Quote every argument.
-	let p = popen(join(" ", map(argv, arg => "'" + replace(arg, /'/g, "'\\''") + "'")), "r");
+	let shell = join(" ", map(argv, arg => "'" + replace(arg, /'/g, "'\\''") + "'"));
+	if (close_fd != null) shell += " " + close_fd + "<&-";
+	let p = popen(shell, "r");
 	if (!p) return null;
 	let result = p.read(limit + 1);
 	let rc = p.close();
@@ -61,6 +63,29 @@ function candidate_status(kind) {
 	if (result?.state == "ok" && !lstat(data + "/pending-" + kind)) return null;
 	return result;
 }
+function crash_info() {
+	let info = lstat(state + "/last-crash.txt");
+	if (info?.type != "file" || info.size > 65536) return null;
+	let head = readfile(state + "/last-crash.txt", 512) || "";
+	let time = match(head, /\ncaptured_utc=([0-9T:Z-]+)\n/);
+	return { bytes:info.size, at:time?.[1] };
+}
+function diagnosis() {
+	let usage = stat("/opt/zapret2") ? command(["/usr/bin/du", "-sk", "/opt/zapret2"], 256) : null;
+	let amount = match(usage || "", /^[0-9]+/);
+	let offloaded = stat("/proc/net/nf_conntrack") ?
+		command(["/usr/bin/awk", "/\\[OFFLOAD\\]/ { n++ } END { print n+0 }", "/proc/net/nf_conntrack"], 32) : null;
+	let grooves = command([tools + "/rx-gro.sh", "status"], 8192);
+	let scratch = lsdir(data) || [];
+	return {
+		size:amount ? +amount[0] : null,
+		generations:length(filter(lsdir(state + "/generations") || [], n => match(n, /^[0-9a-f]{64}$/))),
+		temporary:length(filter(scratch, n => match(n, /^(pending-|work\.)/))),
+		offloaded:offloaded != null ? +trim(offloaded) : null,
+		rx_gro:grooves ? json(grooves) : [],
+		crash:crash_info()
+	};
+}
 
 function status() {
 	let saved = object(state + "/state.json", 16384), settings = object(active + "/settings.json", 16384);
@@ -83,6 +108,8 @@ function status() {
 	         strategies: map(sort(keys(library)), id => ({id, name:library[id].name, description:library[id].description,
 			 modified: selected?.id == id && selected.text != library[id].text})),
 	         project, fakes:sort(fakeMatches), router_zone:trim(command(["/bin/date", "+%z"], 32) || "+0000"),
+	         hardware:length(filter(split(bounded("/proc/device-tree/compatible", 1024) || "", "\x00"),
+	                 name => match(name, /^mediatek,mt79(81|86|88)$/))) > 0,
 	         autostart:!!lstat("/etc/rc.d/S21zapret2"),
 	         available: object(data + "/available.json", 4096), process: process_info(settings),
 	         resources: { memory: mem ? +mem[2] : null, overlay: disk ? +disk[1] : null },
@@ -132,7 +159,7 @@ function start(input) {
 			push(argv, a.enabled ? "true" : "false");
 		}
 		break;
-	case "lists-config": case "strategy-save": case "preview":
+	case "lists-config": case "strategy-save": case "preview": case "configure-v2":
 		if (type(input.contents) != "string" ||
 		    length(input.contents) > (action == "lists-config" ? 6291456 : 65536) ||
 		    index(input.contents, "\x00") >= 0)
@@ -152,33 +179,42 @@ function start(input) {
 	case "apply-flow": case "apply-core": case "apply-lists":
 		if (!valid(a.sha256, /^[0-9a-f]{64}$/)) return {error:"Требуется хэш подтверждённого набора"};
 		argv = [action, a.sha256]; break;
+	case "rx-gro":
+		if (!valid(a.name, /^[A-Za-z0-9][A-Za-z0-9_.-]{0,14}$/) || !(a.mode in ["on","off","default"]))
+			return {error:"RX_GRO_UNAVAILABLE"};
+		argv = [action, a.name, a.mode]; break;
 	case "check-release": case "update-lists": case "restart": case "revert": case "recover":
+	case "cancel-flow": case "cancel-core":
 		argv = [action]; break;
 	default:
 		return {error:"Неизвестная операция"};
 	}
-	let dir = null, prefix = [tools + "/job.sh", "start"], result;
-	if (content != null) {
-		dir = mkdtemp("/tmp/flowseal-rpc.XXXXXX");
-		if (!dir) return {error:"Не удалось сохранить входные данные"};
-		push(prefix, "--input", dir + "/input");
-		if (writefile(dir + "/input", content) == null) {
-			rmdir(dir);
-			return {error:"Не удалось сохранить список"};
-		}
-	}
+	let input_file = null, fd = null, prefix = [tools + "/job.sh", "start"];
+	let result = {error:"Не удалось сохранить входные данные"};
 	try {
-		let response = command([...prefix, ...argv], 16384);
-		result = response ? json(response) : {error:"Не удалось запустить операцию"};
+		if (content != null) {
+			input_file = mkstemp("/tmp/flowseal-rpc.XXXXXX");
+			if (input_file && input_file.write(content) == length(content) && input_file.flush()) {
+				let pid = readlink("/proc/self"), file_fd = input_file.fileno();
+				if (pid && file_fd != null) {
+					fd = file_fd;
+					push(prefix, "--input", "/proc/" + pid + "/fd/" + fd);
+				}
+			}
+		}
+		if (content == null || fd != null) {
+			let response = command([...prefix, ...argv], 16384, fd);
+			result = response ? json(response) : {error:"Не удалось запустить операцию"};
+		}
 	} catch (e) {
 		result = {error:"Не удалось запустить операцию"};
 	}
-	if (dir) { unlink(dir + "/input"); rmdir(dir); }
+	if (input_file) input_file.close();
 	return result;
 }
 
 if (ARGV[0] == "list") {
-	printf("%J\n", {status:{}, job:{}, get_list:{name:""}, get_strategy:{id:""}, start:{action:"",args:{},contents:""}});
+	printf("%J\n", {status:{}, job:{}, diagnostics:{}, crash:{}, get_list:{name:""}, get_strategy:{id:""}, start:{action:"",args:{},contents:""}});
 	exit(0);
 }
 let result = {error:"Неизвестный метод RPC"};
@@ -188,6 +224,12 @@ try {
 		switch (ARGV[1]) {
 		case "status": result = status(); break;
 		case "job": result = {job:job_status(true)}; break;
+		case "diagnostics": result = diagnosis(); break;
+		case "crash":
+			let info = crash_info();
+			let contents = info && bounded(state + "/last-crash.txt", 65536);
+			result = contents ? {data:b64enc(contents)} : {error:"CRASH_UNAVAILABLE"};
+			break;
 		case "get_list":
 			if (input.name in custom) {
 				let contents = bounded(active + "/ipset/" + input.name, 262144);

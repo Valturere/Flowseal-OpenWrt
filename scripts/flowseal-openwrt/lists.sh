@@ -50,7 +50,7 @@ update_lists() {
 	}
 	work_begin
 	copy_image
-	"$TOOL/release.sh" prepare-lists "$WORK/downloaded"
+	release_call prepare-lists "$WORK/downloaded"
 	jq -r '.official_lists[]' "$CONTRACT" > "$WORK/list-names"
 	: > "$WORK/diff.jsonl"
 	while IFS= read -r name; do

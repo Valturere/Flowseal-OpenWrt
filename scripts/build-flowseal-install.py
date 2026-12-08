@@ -8,11 +8,12 @@ from pathlib import Path
 
 from flowseal_catalog import CORE_RUNTIME, json_bytes, publish
 from flowseal_sources import require, sha256
+from luci_catalog import compile_lmo
 
 RUNTIME_SHA = "466f9a36a3f8816d8fbaf7c11b2909adce6e6df0c1212e0c4211765125b0cbbe"
 TOOLS = ("contract.json", "project.json", "flowseal.uc", "manager.sh", "release.sh", "service-driver.sh",
          "store.sh", "lists.sh", "profiles.sh", "watchdog.sh", "cron-sync.sh", "scheduled.sh", "job.sh", "cutover-init.sh",
-         "nft-state.sh")
+         "nft-state.sh", "capture.sh", "rx-gro.sh", "rx-gro-hotplug.sh", "pstore.sh", "boot.sh", "upgrade.sh")
 
 
 def build(seed):
@@ -33,6 +34,7 @@ def build(seed):
             files[item.relative_to(app).as_posix()] = item.read_bytes().replace(b"\r\n", b"\n")
     rpc = "luci/usr/libexec/rpcd/flowseal"
     files[rpc] = (app / "flowseal-rpc.uc").read_bytes().replace(b"\r\n", b"\n")
+    files["luci/usr/lib/lua/luci/i18n/flowseal.ru.lmo"] = compile_lmo(app / "po/ru/flowseal.po")
     files["manifest.json"] = json_bytes({
         "format": 1, "architecture": "aarch64_cortex-a53", "runtime_sha256": RUNTIME_SHA,
         "files": {name: {"sha256": sha256(contents), "bytes": len(contents)}

@@ -1,0 +1,640 @@
+msgid ""
+msgstr ""
+"Language: ru\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(copy)"
+msgstr "(копия)"
+
+msgid "About"
+msgstr "О проекте"
+
+msgid "Active configuration"
+msgstr "Действующая конфигурация"
+
+msgid "Active strategy"
+msgstr "Активная стратегия"
+
+msgid "Added:"
+msgstr "Добавлены:"
+
+msgid "Advanced UDP fake settings"
+msgstr "Дополнительные настройки UDP fake"
+
+msgid "All addresses (any)"
+msgstr "Все адреса (any)"
+
+msgid "An update is available."
+msgstr "Доступно обновление."
+
+msgid "Apply Performance?"
+msgstr "Применить Performance?"
+
+msgid "Apply changes"
+msgstr "Применить изменения"
+
+msgid "Apply list changes?"
+msgstr "Применить изменения списков?"
+
+msgid "Apply reviewed changes"
+msgstr "Применить рассмотренные изменения"
+
+msgid "Apply the new version of the active strategy"
+msgstr "Применить новую версию активной стратегии"
+
+msgid "As in OpenWrt (donttouch)"
+msgstr "Как в OpenWrt (donttouch)"
+
+msgid "Automatic daily updates"
+msgstr "Ежедневное автообновление"
+
+msgid "Automatic release checks"
+msgstr "Автоматическая проверка релизов"
+
+msgid "Automatic updates are off"
+msgstr "Автообновление выключено"
+
+msgid "Available RAM:"
+msgstr "Доступная RAM:"
+
+msgid "Cancel"
+msgstr "Отмена"
+
+msgid "Cancel update"
+msgstr "Отменить обновление"
+
+msgid "Capture mode"
+msgstr "Режим перехвата"
+
+msgid "Capture only the first packets to reduce CPU usage and let eligible connections enter flow offload."
+msgstr "Ограничивает перехват начальными пакетами, снижает нагрузку на CPU и позволяет подходящим соединениям перейти в flow offloading."
+
+msgid "Capture:"
+msgstr "Перехват:"
+
+msgid "Change routing offload?"
+msgstr "Изменить ускорение маршрутизации?"
+
+msgid "Changes applied"
+msgstr "Изменения применены"
+
+msgid "Check and recover state"
+msgstr "Проверить и восстановить состояние"
+
+msgid "Check for available updates."
+msgstr "Проверьте наличие обновлений."
+
+msgid "Check for updates"
+msgstr "Проверить обновления"
+
+msgid "Check the strategy settings."
+msgstr "Проверьте параметры стратегии."
+
+msgid "Checking Flowseal and Zapret2 versions…"
+msgstr "Проверяем версии Flowseal и Zapret2…"
+
+msgid "Checking and saving custom strategy…"
+msgstr "Проверяем и сохраняем пользовательскую стратегию…"
+
+msgid "Checking and updating official lists…"
+msgstr "Проверяем и обновляем официальные списки…"
+
+msgid "Choose the packet count in each direction. Select Compatibility to use YouTube WS."
+msgstr "Укажите число пакетов в каждом направлении. Для YouTube WS выберите Compatibility."
+
+msgid "Close"
+msgstr "Закрыть"
+
+msgid "Compatibility"
+msgstr "Совместимый (Compatibility)"
+
+msgid "Compatibility check passed. The arguments and Lua were verified with the installed pair of components."
+msgstr "Проверка совместимости прошла. Аргументы и Lua проверены установленной парой компонентов."
+
+msgid "Configuration copied."
+msgstr "Конфигурация скопирована."
+
+msgid "Configured flow offload:"
+msgstr "Настроенное ускорение:"
+
+msgid "Connection interrupted. The status check will continue."
+msgstr "Связь прервалась. Проверка состояния продолжится."
+
+msgid "Conntrack entries with OFFLOAD:"
+msgstr "В conntrack с OFFLOAD:"
+
+msgid "Copy configuration"
+msgstr "Копировать конфигурацию"
+
+msgid "Copy selected strategy"
+msgstr "Копировать выбранную"
+
+msgid "Current state:"
+msgstr "Фактическое состояние:"
+
+msgid "Custom"
+msgstr "Пользовательский (Custom)"
+
+msgid "Delete custom strategy?"
+msgstr "Удалить пользовательскую стратегию?"
+
+msgid "Delete strategy"
+msgstr "Удалить стратегию"
+
+msgid "Deleting custom strategy…"
+msgstr "Удаляем пользовательскую стратегию…"
+
+msgid "Description"
+msgstr "Описание"
+
+msgid "Diagnostics"
+msgstr "Диагностика"
+
+msgid "Disable YouTube WS and apply"
+msgstr "Выключить YouTube WS и применить"
+
+msgid "Disable autostart"
+msgstr "Выключить автозапуск"
+
+msgid "Disabled"
+msgstr "Выключено"
+
+msgid "Disabled (Disabled)"
+msgstr "Выключено (Disabled)"
+
+msgid "Disabled (none)"
+msgstr "Выключено (none)"
+
+msgid "Disabled [fixed]"
+msgstr "Выключено [fixed]"
+
+msgid "Disabling rx-gro-list may help with certain MediaTek kernel panics. Other causes of instability may persist."
+msgstr "Отключение rx-gro-list может помочь при некоторых паниках MediaTek. Другие причины нестабильности могут сохраниться."
+
+msgid "Discard changes"
+msgstr "Отменить изменения"
+
+msgid "Domain exclusions"
+msgstr "Исключения доменов"
+
+msgid "Done"
+msgstr "Готово"
+
+msgid "Download and check"
+msgstr "Загрузить и проверить"
+
+msgid "Download dump"
+msgstr "Скачать дамп"
+
+msgid "Edit"
+msgstr "Изменить"
+
+msgid "Edit list"
+msgstr "Редактировать"
+
+msgid "Edit strategy"
+msgstr "Изменить стратегию"
+
+msgid "Enable"
+msgstr "Включить"
+
+msgid "Enable autostart"
+msgstr "Включить автозапуск"
+
+msgid "Enable rx-gro-list?"
+msgstr "Включить rx-gro-list?"
+
+msgid "Enabled"
+msgstr "Включено"
+
+msgid "Enabled (Enabled)"
+msgstr "Включено (Enabled)"
+
+msgid "Enabled [fixed]"
+msgstr "Включено [fixed]"
+
+msgid "Enabling this feature is associated with kernel panics on some MediaTek devices. Save your work before changing it."
+msgstr "На некоторых устройствах MediaTek включение связано с паниками ядра. Сохраните работу перед изменением."
+
+msgid "Enter a name and strategy arguments."
+msgstr "Укажите название и аргументы стратегии."
+
+msgid "Enter one argument per line. Use ipset/name for lists and @lua/name for Lua. Lines starting with # are comments."
+msgstr "Один аргумент на строку. Списки указываются как ipset/имя, Lua — как @lua/имя. Строки с # — комментарии."
+
+msgid "Error"
+msgstr "Ошибка"
+
+msgid "File unavailable"
+msgstr "Файл недоступен"
+
+msgid "Fixed UTC offset"
+msgstr "Фиксированное смещение UTC"
+
+msgid "Flowseal catalog, Lua and fake files"
+msgstr "Каталог Flowseal и файлы Lua/fake"
+
+msgid "Full nfqws2 configuration"
+msgstr "Полная конфигурация nfqws2"
+
+msgid "General"
+msgstr "Основная"
+
+msgid "Hardware (hardware)"
+msgstr "Аппаратное (hardware)"
+
+msgid "IPv4 address coverage changed substantially"
+msgstr "Существенно изменился охват IPv4-адресов"
+
+msgid "IPv4 exclusions"
+msgstr "Исключения IPv4"
+
+msgid "Inclusion and exclusion lists both changed"
+msgstr "Одновременно изменились списки включения и исключения"
+
+msgid "Install the prepared release?"
+msgstr "Установить подготовленный выпуск?"
+
+msgid "Install update"
+msgstr "Установить обновление"
+
+msgid "Installation size:"
+msgstr "Размер установки:"
+
+msgid "Installed:"
+msgstr "Установлено:"
+
+msgid "Keep outgoing capture active and use the original reply settings. Supports YouTube WS. Throughput may be lower."
+msgstr "Длительный исходящий перехват и штатные параметры ответов. Поддерживает YouTube WS. Пропускная способность может снизиться."
+
+msgid "Kernel crash dump"
+msgstr "Аварийный дамп ядра"
+
+msgid "Large IPv4 prefixes changed"
+msgstr "Изменились крупные IPv4-префиксы"
+
+msgid "Last checked:"
+msgstr "Последняя проверка:"
+
+msgid "Last operation"
+msgstr "Последняя операция"
+
+msgid "Last result:"
+msgstr "Последний результат:"
+
+msgid "Leave this off if YouTube is routed through Podkop."
+msgstr "При маршрутизации YouTube через Podkop оставьте выключенным."
+
+msgid "Limited"
+msgstr "Ограниченный"
+
+msgid "Lists"
+msgstr "Списки"
+
+msgid "Long-running (keepalive)"
+msgstr "Длительный (keepalive)"
+
+msgid "Long-running outgoing capture"
+msgstr "Длительный исходящий перехват"
+
+msgid "Manager"
+msgstr "Менеджер"
+
+msgid "Manager repository"
+msgstr "Репозиторий менеджера"
+
+msgid "MiB"
+msgstr "МиБ"
+
+msgid "Name"
+msgstr "Название"
+
+msgid "Network driver compatibility"
+msgstr "Совместимость сетевого драйвера"
+
+msgid "New strategy"
+msgstr "Новая стратегия"
+
+msgid "No addresses (none)"
+msgstr "Нет адресов (none)"
+
+msgid "No changes"
+msgstr "Изменений нет"
+
+msgid "No data"
+msgstr "Нет данных"
+
+msgid "Off"
+msgstr "Выключен"
+
+msgid "Official Flowseal presets"
+msgstr "Официальные Flowseal"
+
+msgid "Official lists"
+msgstr "Официальные списки"
+
+msgid "Only the lists from the specified revision will be applied."
+msgstr "Будет применён только набор с указанной ревизией."
+
+msgid "Original file"
+msgstr "Оригинальный файл"
+
+msgid "Performance"
+msgstr "Производительный (Performance)"
+
+msgid "Performance capture cannot sustain the TCP window compensation required by YouTube WS. YouTube WS will be turned off."
+msgstr "Длительная компенсация окна TCP для YouTube WS несовместима с Performance. YouTube WS будет выключен."
+
+msgid "Preparation failed."
+msgstr "Подготовка не удалась."
+
+msgid "Preparing preview…"
+msgstr "Готовим предварительный просмотр…"
+
+msgid "Press Ctrl+C to copy the selected text."
+msgstr "Нажмите Ctrl+C, чтобы скопировать выделенный текст."
+
+msgid "OpenWrt capture rules"
+msgstr "Правила перехвата OpenWrt"
+
+msgid "Preview is unavailable."
+msgstr "Предпросмотр недоступен."
+
+msgid "Preview selected settings"
+msgstr "Предпросмотр выбранных параметров"
+
+msgid "RPC error"
+msgstr "Ошибка RPC"
+
+msgid "Release check time"
+msgstr "Время проверки релизов"
+
+msgid "Release checks"
+msgstr "Проверка релизов"
+
+msgid "Release notes"
+msgstr "Описание релиза"
+
+msgid "Reset windows to Performance"
+msgstr "Сбросить окна к Performance"
+
+msgid "Restart"
+msgstr "Перезапустить"
+
+msgid "Restarting Zapret2…"
+msgstr "Перезапускаем Zapret2…"
+
+msgid "Restore previous configuration"
+msgstr "Вернуть предыдущую конфигурацию"
+
+msgid "Restore previous configuration?"
+msgstr "Вернуть предыдущую конфигурацию?"
+
+msgid "Restoring previous configuration…"
+msgstr "Возвращаем предыдущую конфигурацию…"
+
+msgid "Review changes"
+msgstr "Требуется проверка изменений"
+
+msgid "Review required"
+msgstr "Требуется проверка"
+
+msgid "Revision"
+msgstr "Ревизия"
+
+msgid "Revision:"
+msgstr "Ревизия:"
+
+msgid "Routing offload"
+msgstr "Ускорение маршрутизации (Flow offloading)"
+
+msgid "Running"
+msgstr "Работает"
+
+msgid "Running operation…"
+msgstr "Выполняем операцию…"
+
+msgid "Save"
+msgstr "Сохранить"
+
+msgid "Save settings"
+msgstr "Сохранить настройки"
+
+msgid "Saved:"
+msgstr "Сохранён:"
+
+msgid "Saving and applying strategy…"
+msgstr "Сохраняем и применяем стратегию…"
+
+msgid "Saving automatic update settings…"
+msgstr "Сохраняем настройки автообновления…"
+
+msgid "Saving lists and update settings…"
+msgstr "Сохраняем списки и настройки обновления…"
+
+msgid "Saving startup settings…"
+msgstr "Сохраняем настройку автозапуска…"
+
+msgid "Schedule time zone"
+msgstr "Часовой пояс расписания"
+
+msgid "Selected strategy configuration"
+msgstr "Конфигурация выбранной стратегии"
+
+msgid "Service"
+msgstr "Служба"
+
+msgid "Software (software)"
+msgstr "Программное (software)"
+
+msgid "Source"
+msgstr "Источник"
+
+msgid "Start"
+msgstr "Запустить"
+
+msgid "Starting Zapret2…"
+msgstr "Запускаем Zapret2…"
+
+msgid "Status"
+msgstr "Состояние"
+
+msgid "Stop"
+msgstr "Остановить"
+
+msgid "Stopped"
+msgstr "Остановлена"
+
+msgid "Stopping Zapret2…"
+msgstr "Останавливаем Zapret2…"
+
+msgid "Strategy"
+msgstr "Стратегия"
+
+msgid "Strategy arguments"
+msgstr "Аргументы стратегии"
+
+msgid "Strategy:"
+msgstr "Стратегия:"
+
+msgid "Switch and apply"
+msgstr "Переключить и применить"
+
+msgid "Switch to Compatibility?"
+msgstr "Переключиться в Compatibility?"
+
+msgid "System default (Default)"
+msgstr "Системное значение (Default)"
+
+msgid "System time zone (UTC"
+msgstr "Системный часовой пояс (UTC"
+
+msgid "TCP and UDP"
+msgstr "TCP и UDP"
+
+msgid "TCP inbound"
+msgstr "TCP входящие"
+
+msgid "TCP only"
+msgstr "Только TCP"
+
+msgid "TCP outbound"
+msgstr "TCP исходящие"
+
+msgid "TCP ports"
+msgstr "Порты TCP"
+
+msgid "The OpenWrt mode leaves system offloading unchanged. Hardware mode requires support from the device and interfaces."
+msgstr "Режим OpenWrt оставляет общее ускорение без изменений. Аппаратный режим требует поддержки устройства и интерфейсов."
+
+msgid "The current generation will be retained for rollback."
+msgstr "Текущее поколение сохранится для отката."
+
+msgid "The deleted strategy will no longer be available for selection."
+msgstr "Удалённую стратегию нельзя будет выбрать для новых настроек."
+
+msgid "The driver did not confirm the rx-gro-list change."
+msgstr "Драйвер не подтвердил изменение rx-gro-list."
+
+msgid "The installed version is up to date."
+msgstr "Установлена актуальная версия."
+
+msgid "The installer includes the Zapret2, Flowseal and LuaJIT licenses."
+msgstr "Лицензии Zapret2, Flowseal и LuaJIT входят в установочный комплект."
+
+msgid "The managed Zapret2 installation is not initialized."
+msgstr "Управляемая установка Zapret2 ещё не инициализирована."
+
+msgid "The operation was replaced. Refresh the preview."
+msgstr "Операция была заменена. Обновите предпросмотр."
+
+msgid "The preview includes unsaved settings."
+msgstr "Предпросмотр учитывает выбранные, в том числе несохранённые, параметры."
+
+msgid "The preview is taking longer than expected. Try again."
+msgstr "Подготовка предпросмотра занимает больше времени. Повторите попытку."
+
+msgid "The previous verified generation will be restored."
+msgstr "Будет восстановлено предыдущее проверенное поколение."
+
+msgid "The record count changed substantially"
+msgstr "Существенно изменилось число записей"
+
+msgid "The saved crash dump is unavailable."
+msgstr "Сохранённый аварийный дамп недоступен."
+
+msgid "The selected routing offload setting will also be applied."
+msgstr "Также будет применено выбранное ускорение маршрутизации."
+
+msgid "There are unsaved changes."
+msgstr "Есть несохранённые изменения."
+
+msgid "There is no saved crash dump."
+msgstr "Сохранённого дампа нет."
+
+msgid "This network interface feature cannot be changed."
+msgstr "Эта функция сетевого интерфейса недоступна для изменения."
+
+msgid "UDP inbound"
+msgstr "UDP входящие"
+
+msgid "UDP only"
+msgstr "Только UDP"
+
+msgid "UDP outbound"
+msgstr "UDP исходящие"
+
+msgid "UDP ports"
+msgstr "Порты UDP"
+
+msgid "UTC offset"
+msgstr "Смещение от UTC"
+
+msgid "Unavailable"
+msgstr "Недоступно"
+
+msgid "Update now"
+msgstr "Обновить сейчас"
+
+msgid "Update time"
+msgstr "Время обновления"
+
+msgid "Updates"
+msgstr "Обновления"
+
+msgid "Use IPSet (loaded)"
+msgstr "По IPSet (loaded)"
+
+msgid "User Google domains"
+msgstr "Пользовательские домены Google"
+
+msgid "User domains"
+msgstr "Пользовательские домены"
+
+msgid "User lists"
+msgstr "Пользовательские списки"
+
+msgid "User strategies"
+msgstr "Пользовательские"
+
+msgid "View and download"
+msgstr "Посмотреть и скачать"
+
+msgid "Wait for the current operation to finish."
+msgstr "Дождитесь завершения текущей операции."
+
+msgid "YouTube WS requires long-running TCP capture. Compatibility will be applied."
+msgstr "Для YouTube WS нужен длительный перехват TCP. Будет применён Compatibility."
+
+msgid "Zapret2 engine"
+msgstr "Ядро Zapret2"
+
+msgid "absent"
+msgstr "отсутствует"
+
+msgid "bytes"
+msgstr "байт"
+
+msgid "present"
+msgstr "есть"
+
+msgid "· Available:"
+msgstr "· Доступно:"
+
+msgid "· Changed:"
+msgstr "· Изменены:"
+
+msgid "· Free overlay:"
+msgstr "· Свободно в overlay:"
+
+msgid "· Generations:"
+msgstr "· Поколений:"
+
+msgid "· Independent manager for Zapret2 and Flowseal strategies on OpenWrt."
+msgstr "· независимый менеджер Zapret2 и стратегий Flowseal для OpenWrt."
+
+msgid "· Removed:"
+msgstr "· Удалены:"
+
+msgid "· Temporary directories:"
+msgstr "· Временных каталогов:"

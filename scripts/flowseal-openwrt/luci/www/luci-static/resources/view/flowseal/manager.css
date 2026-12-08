@@ -1,0 +1,90 @@
+.flowseal {
+	overflow-wrap: anywhere;
+}
+
+.flowseal select {
+	box-sizing: border-box;
+	width: min(100%, 24rem);
+	max-width: 100%;
+}
+
+.flowseal [hidden] {
+	display: none !important;
+}
+
+.flowseal details > summary {
+	padding: .55rem .65rem;
+	border-radius: .2rem;
+	cursor: pointer;
+	user-select: none;
+}
+
+.flowseal details > summary:hover,
+.flowseal details[open] > summary {
+	background: color-mix(in srgb, currentColor 7%, transparent);
+}
+
+.flowseal details > summary:focus-visible,
+.flowseal [role="tab"]:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+
+.flowseal .cbi-page-actions,
+.flowseal-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 18px;
+}
+
+.flowseal .cbi-page-actions > button,
+.flowseal-actions > button {
+	margin: 0;
+}
+
+.flowseal-editor {
+	box-sizing: border-box;
+	display: block;
+	width: 100%;
+	max-width: 100%;
+	min-height: 12rem;
+	height: 25rem;
+	margin-block: .5rem;
+	resize: vertical;
+	overflow-x: hidden;
+	overflow-y: auto;
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+	font-family: ui-monospace, monospace;
+}
+
+.flowseal pre {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.flowseal .cbi-value-field input[type="number"] {
+	margin: .25rem .5rem;
+	width: 7rem;
+	max-width: 100%;
+}
+
+.flowseal .cbi-value-field > button {
+	margin-inline-start: .5rem;
+}
+
+@media (max-width: 640px) {
+	.flowseal .cbi-value-title,
+	.flowseal .cbi-value-field {
+		float: none;
+		display: block;
+		width: 100%;
+		text-align: start;
+		margin-inline: 0;
+	}
+
+	.flowseal .cbi-value-field > button {
+		margin: .5rem 0 0;
+	}
+}
