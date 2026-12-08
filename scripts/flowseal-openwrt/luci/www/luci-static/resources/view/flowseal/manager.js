@@ -605,11 +605,11 @@ return view.extend({
 				node('p', {}, lastJob ? ((stateNames[lastJob.state] || lastJob.state) + ' · ' + time(lastJob.at)) : '—'),
 				node('pre', {}, lastJob && (lastJob.log || lastJob.summary) || '—')
 			]), group(_("About"), [
-				node('p', {}, (project.name || 'Flowseal-OpenWrt') + ' ' + (project.version || '—') +
+				node('p', {}, (project.name || 'ZapretBridge') + ' ' + (project.version || '—') +
 					" " + _("· Independent manager for Zapret2 and Flowseal strategies on OpenWrt.")),
 				node('p', {}, 'Zapret2 ' + (data.installed?.core || '—') + ' · Flowseal ' + (data.installed?.flowseal || '—')),
 				E('p', {}, [
-					node('a', {href:project.repository || 'https://github.com/Valturere/Flowseal-OpenWrt'}, _("Manager repository")),
+					node('a', {href:project.repository || 'https://github.com/Valturere/ZapretBridge-OpenWrt'}, _("Manager repository")),
 					' · ', node('a', {href:'https://github.com/bol-van/zapret2'}, 'Zapret2'),
 					' · ', node('a', {href:'https://github.com/Flowseal/zapret-discord-youtube'}, 'Flowseal'),
 					' · ', node('a', {href:'https://github.com/openwrt/openwrt'}, 'OpenWrt')
@@ -696,7 +696,7 @@ return view.extend({
 			}
 		}
 		panel.tabIndex = -1;
-		page.append(style, node('h2', {}, 'Zapret2 · Flowseal'), notice, tabs, panel);
+		page.append(style, node('h2', {}, 'ZapretBridge'), notice, tabs, panel);
 		window.addEventListener('beforeunload', leave);
 		redraw();
 		if (busy) setTimeout(function() { watch(++sequence); }, 0);

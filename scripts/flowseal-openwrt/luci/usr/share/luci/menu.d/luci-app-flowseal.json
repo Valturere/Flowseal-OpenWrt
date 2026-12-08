@@ -1,6 +1,6 @@
 {
   "admin/services/flowseal": {
-    "title": "Zapret2 · Flowseal",
+    "title": "ZapretBridge",
     "order": 65,
     "action": { "type": "view", "path": "flowseal/manager" },
     "depends": { "acl": ["luci-app-flowseal"] }

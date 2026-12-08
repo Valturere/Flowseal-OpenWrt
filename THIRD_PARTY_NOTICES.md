@@ -3,10 +3,10 @@
 ## Исходники и ресурсы
 
 - Исходники Zapret2 v1.0.8 и поставляемые скрипты OpenWrt используют MIT. Copyright 2016–2026 bol-van. [Исходники Zapret2](https://github.com/bol-van/zapret2/tree/93fbe9af8110107f44b70dba1ee956a0902f65b6) · [Лицензия](licenses/Zapret2-LICENSE.txt)
-- Стратегии, списки, fake-файлы и Lua происходят из Flowseal 2.0.0. Все 27 записей под `seed/bin/` и шесть файлов под `seed/lua/` совпадают по байтам с ресурсами этого выпуска, включая ресурсы bol-van. Уведомление Flowseal сохранено целиком. Оно также описывает WinDivert в исходной поставке для Windows. В архиве Flowseal-OpenWrt есть только исполняемый файл Linux ARM64. [Исходники Flowseal](https://github.com/Flowseal/zapret-discord-youtube/tree/7c8937de28e0cf6534e565f2ee3820450018e7f0) · [Лицензия](licenses/Flowseal-LICENSE.txt)
+- Стратегии, списки, fake-файлы и Lua происходят из Flowseal 2.0.0. Все 27 записей под `seed/bin/` и шесть файлов под `seed/lua/` совпадают по байтам с ресурсами этого выпуска, включая ресурсы bol-van. Уведомление Flowseal сохранено целиком. Оно также описывает WinDivert в исходной поставке для Windows. В архиве ZapretBridge есть только исполняемый файл Linux ARM64. [Исходники Flowseal](https://github.com/Flowseal/zapret-discord-youtube/tree/7c8937de28e0cf6534e565f2ee3820450018e7f0) · [Лицензия](licenses/Flowseal-LICENSE.txt)
 - OpenWrt и LuCI предоставляют среду исполнения, тему и API. Пакеты среды и утилиты устанавливаются из OpenWrt. Сборщик русской локализации использует формат LMO из LuCI и алгоритм SuperFastHash Пола Хсие. [OpenWrt](https://github.com/openwrt/openwrt) · [LuCI LMO](https://github.com/openwrt/luci/blob/openwrt-25.12/modules/luci-base/src/lib/lmo.c) · [Apache 2.0](licenses/Apache-2.0.txt) · [Уведомление SuperFastHash](licenses/SuperFastHash-LICENSE.txt)
 
-MIT-лицензия в корне относится к собственному коду Flowseal-OpenWrt. [Лицензия менеджера](LICENSE)
+MIT-лицензия в корне относится к собственному коду ZapretBridge. [Лицензия менеджера](LICENSE)
 
 ## Linux ARM64 nfqws2 в установщике v0.2.1
 

@@ -9,7 +9,7 @@
 ```sh
 python scripts/flowseal_catalog.py build --cache build/cache --output build/seed.tar.gz
 python scripts/build-flowseal-openwrt.py build/seed.tar.gz build/runtime.tar.gz
-python scripts/build-flowseal-install.py build/runtime.tar.gz build/flowseal-openwrt-0.2.1-aarch64_cortex-a53.tar.gz
+python scripts/build-flowseal-install.py build/runtime.tar.gz build/zapretbridge-openwrt-0.2.1-aarch64_cortex-a53.tar.gz
 python scripts/test-flowseal-catalog.py --cache build/cache
 ```
 

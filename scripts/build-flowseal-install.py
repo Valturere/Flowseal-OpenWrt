@@ -29,7 +29,7 @@ def build(seed):
     for name in TOOLS:
         files[f"flowseal/{name}"] = (app / name).read_bytes().replace(b"\r\n", b"\n")
     root = scripts.parent
-    files["flowseal/licenses/Flowseal-OpenWrt-LICENSE.txt"] = (root / "LICENSE").read_bytes()
+    files["flowseal/licenses/ZapretBridge-LICENSE.txt"] = (root / "LICENSE").read_bytes()
     files["flowseal/licenses/THIRD_PARTY_NOTICES.md"] = (root / "THIRD_PARTY_NOTICES.md").read_bytes()
     for path in (root / "licenses").iterdir():
         if path.is_file():

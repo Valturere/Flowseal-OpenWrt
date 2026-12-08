@@ -69,6 +69,11 @@ begin() {
 		fail 'ACTIVE_INSTALLATION_REQUIRED'
 	case "$(jq -er .version "$root/flowseal/project.json")" in
 		0.1.0|0.2.0) ;;
+		0.2.1)
+			[ "$(jq -er .name "$root/flowseal/project.json")" = Flowseal-OpenWrt ] &&
+			jq -e '.name=="ZapretBridge" and .version=="0.2.1"' "$source/flowseal/project.json" >/dev/null ||
+				fail 'UNSUPPORTED_MANAGER_VERSION'
+			;;
 		*) fail 'UNSUPPORTED_MANAGER_VERSION' ;;
 	esac
 	"$source/install.sh" verify
