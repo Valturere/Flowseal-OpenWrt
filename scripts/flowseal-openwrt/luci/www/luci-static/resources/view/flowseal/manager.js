@@ -558,13 +558,13 @@ return view.extend({
 				if (latest) content.push(node('a', {href:sources[kind] + '/releases/tag/' + encodeURIComponent(latest),
 					target:'_blank', rel:'noopener noreferrer'}, _("Release notes")));
 				if (candidate.state === 'ok' && candidate.reference) {
-					content.push(node('p', {}, _("Compatibility check passed. The arguments and Lua were verified with the installed pair of components.")));
+					content.push(node('p', {}, _("Static checks passed. Downloaded code has not been run.")));
 					if (candidate.comparison) content.push(node('p', {}, _("Added:") + " " + (candidate.comparison.added.join(', ') || '—') +
 						" " + _("· Changed:") + " " + (candidate.comparison.changed.join(', ') || '—') +
 						" " + _("· Removed:") + " " + (candidate.comparison.removed.join(', ') || '—')));
 					content.push(E('div', {class:'cbi-page-actions'}, [
 						button(_("Install update"), 'cbi-button-apply', () =>
-							confirm(_("Install the prepared release?"), _("The current generation will be retained for rollback."),
+							confirm(_("Install the prepared release?"), _("The candidate will be checked in procd-ujail before activation. The current generation will be retained for rollback."),
 								() => run('apply-' + kind, {sha256:candidate.reference}), _("Install update")), busy),
 						operation(_("Cancel update"), 'cancel-' + kind)
 					]));

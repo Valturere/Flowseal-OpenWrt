@@ -13,7 +13,8 @@ from luci_catalog import compile_lmo
 RUNTIME_SHA = "466f9a36a3f8816d8fbaf7c11b2909adce6e6df0c1212e0c4211765125b0cbbe"
 TOOLS = ("contract.json", "project.json", "flowseal.uc", "manager.sh", "release.sh", "service-driver.sh",
          "store.sh", "lists.sh", "profiles.sh", "watchdog.sh", "cron-sync.sh", "scheduled.sh", "job.sh", "cutover-init.sh",
-         "nft-state.sh", "capture.sh", "rx-gro.sh", "rx-gro-hotplug.sh", "pstore.sh", "boot.sh", "upgrade.sh")
+         "nft-state.sh", "capture.sh", "rx-gro.sh", "rx-gro-hotplug.sh", "pstore.sh", "boot.sh", "upgrade.sh",
+         "release-archive.uc", "bundle-check.uc")
 
 
 def build(seed):
@@ -27,6 +28,12 @@ def build(seed):
     app = scripts / "flowseal-openwrt"
     for name in TOOLS:
         files[f"flowseal/{name}"] = (app / name).read_bytes().replace(b"\r\n", b"\n")
+    root = scripts.parent
+    files["flowseal/licenses/Flowseal-OpenWrt-LICENSE.txt"] = (root / "LICENSE").read_bytes()
+    files["flowseal/licenses/THIRD_PARTY_NOTICES.md"] = (root / "THIRD_PARTY_NOTICES.md").read_bytes()
+    for path in (root / "licenses").iterdir():
+        if path.is_file():
+            files[f"flowseal/licenses/{path.name}"] = path.read_bytes()
     files["flowseal/flowseal-validate.awk"] = (scripts / "flowseal-validate.awk").read_bytes().replace(b"\r\n", b"\n")
     files["install.sh"] = (app / "install.sh").read_bytes().replace(b"\r\n", b"\n")
     for item in (app / "luci").rglob("*"):
@@ -41,18 +48,11 @@ def build(seed):
                   for name, contents in sorted(files.items())},
     })
     output = io.BytesIO()
-    fake_storage = {}
     with gzip.GzipFile(fileobj=output, mode="wb", mtime=0) as compressed:
         with tarfile.open(fileobj=compressed, mode="w", format=tarfile.USTAR_FORMAT) as tgz:
             for name, contents in sorted(files.items()):
                 item = tarfile.TarInfo(name)
                 item.mode = 0o755 if name in (*CORE_RUNTIME, rpc) or name.endswith((".sh", "/nfqws2")) else 0o644
-                if name.startswith("seed/bin/"):
-                    alias = fake_storage.setdefault(contents, name)
-                    if alias != name:
-                        item.type, item.linkname = tarfile.LNKTYPE, alias
-                        tgz.addfile(item)
-                        continue
                 item.size = len(contents)
                 tgz.addfile(item, io.BytesIO(contents))
     return output.getvalue(), sum(map(len, files.values())), len(files)

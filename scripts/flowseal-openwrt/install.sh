@@ -48,7 +48,7 @@ birth() {
 verify_bundle() {
 	local source=$1
 	[ "$(uname -m)" = aarch64 ] || fail 'Требуется OpenWrt ARM64'
-	(cd "$source"; jq -er '.files | to_entries[] | "\(.value.sha256)  \(.key)"' manifest.json > /dev/stdout) |
+	ucode "$source/flowseal/bundle-check.uc" "$source" |
 	( cd "$source"; sha256sum -c - >/dev/null )
 	[ -x "$source/seed/nfq2/nfqws2" ] &&
 		[ "$(jq '.presets|length' "$source/seed/catalog.json")" -eq 24 ] || fail 'Повреждён исходный комплект'

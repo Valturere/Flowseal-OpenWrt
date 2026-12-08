@@ -156,7 +156,7 @@ prepare_lists() {
 }
 
 prepare_core() {
-	local tag=$1 asset digest part binary abi version
+	local tag=$1 asset digest part binary abi
 	printf '%s\n' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || fail 'Недопустимый тег Zapret2'
 	temporary_destination "$2"
 	resources 28672 16384
@@ -173,25 +173,21 @@ prepare_core() {
 	fetch "https://github.com/$CORE/releases/download/$tag/$asset" "$WORK/core.tgz" 12582912
 	[ "$(hash "$WORK/core.tgz")" = "$digest" ] || fail 'SHA-256 архива Zapret2 не совпадает'
 	part=zapret2-$tag/binaries/linux-arm64/nfqws2
-	tar -tzf "$WORK/core.tgz" > "$WORK/members" || fail 'Повреждённый архив Zapret2'
-	[ "$(grep -Fxc "$part" "$WORK/members")" -eq 1 ] || fail 'Ожидается один ARM64 бинарник'
 	mkdir -p "$WORK/staging/nfq2"
 	binary=$WORK/staging/nfq2/nfqws2
-	(ulimit -f 2048; tar -xOzf "$WORK/core.tgz" "$part") > "$binary" || fail 'Нельзя извлечь ARM64 бинарник'
+	ucode "$TOOL/release-archive.uc" "$WORK/core.tgz" "$part" "$binary" ||
+		fail 'Нельзя безопасно извлечь ARM64 бинарник'
 	ucode "$TOOL/flowseal.uc" check-elf "$binary"
 	if [ "$tag" = "$(jq -r '.known.core.tag' "$CONTRACT")" ]; then
 		[ "$(hash "$binary")" = "$(jq -r '.known.core.binary_sha256' "$CONTRACT")" ] || fail 'Неверный ARM64 бинарник'
 	fi
 	chmod 755 "$binary"
 	abi=$(jq -er '.coreabi' "$CONTRACT")
-	version=$(ucode "$TOOL/flowseal.uc" run-isolated "$binary" --version)
-	[ "$version" = "github version $tag ($COMMIT) lua_compat_ver $abi" ] ||
-		fail 'Версия или Lua ABI ядра не поддерживается'
 	jq -n --arg tag "$tag" --arg commit "$COMMIT" --arg asset_sha256 "$digest" --arg binary_sha256 "$(hash "$binary")" \
 		--argjson abi "$abi" '{tag:$tag,commit:$commit,asset_sha256:$asset_sha256,binary_sha256:$binary_sha256,lua_abi:$abi}' \
 		> "$WORK/staging/core.json"
 	mv "$WORK/staging" "$DEST"
-	printf '%s\n' "$version"
+	printf '%s %s\n' "$tag" "$COMMIT"
 }
 
 [ "$#" -gt 0 ] || fail 'Требуется команда'

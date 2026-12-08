@@ -108,8 +108,8 @@ msgstr "Закрыть"
 msgid "Compatibility"
 msgstr "Совместимый (Compatibility)"
 
-msgid "Compatibility check passed. The arguments and Lua were verified with the installed pair of components."
-msgstr "Проверка совместимости прошла. Аргументы и Lua проверены установленной парой компонентов."
+msgid "Static checks passed. Downloaded code has not been run."
+msgstr "Статические проверки пройдены. Скачанный код ещё не запускался."
 
 msgid "Configuration copied."
 msgstr "Конфигурация скопирована."
@@ -507,8 +507,8 @@ msgstr "Порты TCP"
 msgid "The OpenWrt mode leaves system offloading unchanged. Hardware mode requires support from the device and interfaces."
 msgstr "Режим OpenWrt оставляет общее ускорение без изменений. Аппаратный режим требует поддержки устройства и интерфейсов."
 
-msgid "The current generation will be retained for rollback."
-msgstr "Текущее поколение сохранится для отката."
+msgid "The candidate will be checked in procd-ujail before activation. The current generation will be retained for rollback."
+msgstr "Перед активацией кандидат будет проверен в procd-ujail. Текущее поколение сохранится для отката."
 
 msgid "The deleted strategy will no longer be available for selection."
 msgstr "Удалённую стратегию нельзя будет выбрать для новых настроек."

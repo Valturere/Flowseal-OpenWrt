@@ -1,7 +1,7 @@
 #!/usr/bin/ucode
 'use strict';
 
-import { readfile, lsdir, lstat } from 'fs';
+import { readfile, lsdir, lstat, writefile } from 'fs';
 import { sha1, sha256 } from 'digest';
 
 function check(test, why) {
@@ -437,15 +437,82 @@ if (cmd == "check-elf") {
 	static_arm64(ARGV[0]);
 	exit(0);
 }
-if (cmd == "run-isolated") {
+if (cmd == "run-installed-check") {
 	check(length(ARGV) == 2 && match(ARGV[0], /^\/tmp\/[A-Za-z0-9_.\/-]+\/nfqws2$/) &&
 	      (ARGV[1] == "--version" || match(ARGV[1], /^@\/tmp\/[A-Za-z0-9_.\/-]+\.args$/)),
-	      "Недопустимый изолированный запуск");
+	      "Недопустимая проверка запуска");
 	if (ARGV[1] != "--version") {
 		let content = load(substr(ARGV[1], 1), 65536);
-		check(substr(content, 0, 14) == "--intercept=0\n", "Изолированный запуск требует --intercept=0");
+		check(substr(content, 0, 14) == "--intercept=0\n", "Проверка запуска требует --intercept=0");
 	}
-	exit(system([ARGV[0], ARGV[1]], 8000) == 0 ? 0 : 1);
+	exit(system(ARGV, 8000) == 0 ? 0 : 1);
+}
+if (cmd == "run-approved-check") {
+	let jail = match(ARGV[0], /^(\/tmp\/[A-Za-z0-9_.\/-]+\/work\.([0-9A-Za-z]{6}))\/jail\/checked\/nfq2\/nfqws2$/);
+	check(length(ARGV) == 2 && jail && lstat("/sbin/ujail"), "Для проверки обновления нужен procd-ujail");
+	let step = ARGV[1], args = ["/checked/nfq2/nfqws2"];
+	if (step == "--version") {
+		step = "version";
+		push(args, "--version");
+	} else {
+		check(step == "dry", "Неизвестный шаг проверки запуска");
+		push(args, "--intercept=0", "--dry-run", "--qnum=300", "--fwmark=0x40000000");
+		let rendered = jsonfile(jail[1] + "/render.json", 65536).argv;
+		check(type(rendered) == "array" && length(rendered), "Нет аргументов проверки выпуска");
+		for (let arg in rendered) {
+			check(type(arg) == "string" && substr(arg, 0, 2) == "--", "Недопустимый аргумент проверки выпуска");
+			push(args, arg);
+		}
+	}
+	let spec = {
+		ociVersion: "1.0.2",
+		root: { path: "jail", readonly: true },
+		mounts: [],
+		process: {
+			args, cwd: "/", user: { uid: 65534, gid: 65534 },
+			noNewPrivileges: true,
+			capabilities: { bounding: [], effective: [], inheritable: [], permitted: [], ambient: [] }
+		},
+		linux: {
+			namespaces: [{ type: "mount" }, { type: "pid" }, { type: "ipc" }],
+			seccomp: {
+				defaultAction: "SCMP_ACT_ALLOW",
+				syscalls: [{ names: ["socket", "socketcall", "socketpair", "io_uring_setup"], action: "SCMP_ACT_ERRNO" }]
+			}
+		}
+	};
+	check(writefile(jail[1] + "/config.json", sprintf("%J\n", spec)), "Не удалось записать профиль проверки");
+	// Wait for ujail without masking SIGCHLD. On timeout, let it stop the PID namespace first.
+	let supervisor = `
+pidfile=$1
+shift
+"$@" &
+runner=$!
+(
+	trap 'kill "$timer" 2>/dev/null; exit 0' TERM
+	sleep 8 & timer=$!
+	wait "$timer" || exit 1
+	: > "$pidfile.expired"
+	kill -TERM "$runner" 2>/dev/null || exit 0
+	sleep 2 & timer=$!
+	wait "$timer" || exit 1
+	if [ -f "$pidfile" ] && read -r child < "$pidfile"; then
+		kill -KILL "$child" 2>/dev/null
+	fi
+	kill -KILL "$runner" 2>/dev/null
+) &
+guard=$!
+wait "$runner"
+status=$?
+kill "$guard" 2>/dev/null
+wait "$guard" 2>/dev/null
+[ ! -e "$pidfile.expired" ] && exit "$status"
+exit 1
+`;
+	let pidfile = jail[1] + "/" + step + ".pid";
+	let argv = ["/bin/sh", "-c", supervisor, "flowseal-jail", pidfile, "/sbin/ujail", "-E", "-t", "1",
+	        "-n", "flowseal-check-" + jail[2] + "-" + step, "-P", pidfile, "-i", "-J", jail[1]];
+	exit(system(argv) == 0 ? 0 : 1);
 }
 if (cmd == "owner") {
 	let info = lstat(ARGV[0]);

@@ -24,11 +24,11 @@ On OpenWrt 25.12, refresh the package index with `apk update` and install the de
 |---|---|
 | Fresh installation | Run `./install.sh stage`, then `/opt/zapret2/install.sh activate-clean`. |
 | Migration from a supported Zapret1 installation | Run `./install.sh stage`, then `/opt/zapret2/install.sh activate`. |
-| Upgrading the 0.1.0 manager | Run `./install.sh upgrade` from the extracted archive. The active generation and its settings are retained. |
+| Upgrading the 0.1.0 or 0.2.0 manager | Run `./install.sh upgrade` from the extracted archive. The active generation and its settings are retained. |
 
 Verify SSH access, internet access, and **Services → Zapret2 · Flowseal** in LuCI. Then immediately run `/opt/zapret2/install.sh confirm`. For a manager upgrade, run `/opt/zapret2/install.sh confirm-upgrade`. The installer restores the previous state if the operation is not confirmed within 180 seconds.
 
-Grant access to manager actions in LuCI only to trusted administrators. Preparing a Zapret2 release runs the candidate executable with the manager's privileges before installation is confirmed. Consider this when choosing a release. [Security and vulnerability reporting](SECURITY.md)
+Grant access to manager actions in LuCI only to trusted administrators. Zapret2 and Flowseal candidates undergo static checks before confirmation. On confirmation, the manager rechecks the prepared files and uses OpenWrt's `procd-ujail` for runtime checks. Installing either kind of update requires `procd-ujail`. Activation grants the approved generation the privileges of the Zapret2 service. [Update trust model (Russian)](docs/BUILD-RESTORE.md#проверка-обновлений) · [Vulnerability reporting](SECURITY.md)
 
 ## Capture modes
 

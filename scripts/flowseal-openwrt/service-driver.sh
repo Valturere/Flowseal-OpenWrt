@@ -74,7 +74,8 @@ verify() {
 		[ -z "$(pidof nfqws2 || true)" ] && table_quiescent zapret2
 	else
 		local data waits=0
-		while ! process; do
+		while ! { process && { [ "$operation" != verify-release ] ||
+			awk '$1==300 {found=1} END {exit !found}' /proc/net/netfilter/nfnetlink_queue; }; }; do
 			[ "$waits" -lt 4 ] || return 1
 			sleep 1
 			waits=$((waits+1))
@@ -119,6 +120,6 @@ case "$operation" in
 	boot-enable) /etc/init.d/zapret2 enable; /etc/init.d/zapret2 enabled ;;
 	boot-disable) /etc/init.d/zapret2 disable; ! /etc/init.d/zapret2 enabled ;;
 	dead) [ "$enabled" = true ] && [ -z "$(pidof nfqws2 || true)" ] ;;
-	verify) verify ;;
+	verify|verify-release) verify ;;
 	*) exit 1 ;;
 esac

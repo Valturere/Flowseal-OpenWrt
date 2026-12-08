@@ -30,7 +30,7 @@ case "$1" in
 		if [ -f "$sim/cut-after" ]; then rm "$sim/cut-after"; kill -KILL "$PPID"; fi
 		;;
 	reload|metadata) : ;;
-	verify)
+	verify|verify-release)
 		[ ! -f "$sim/dead" ] || exit 1
 		if [ -f "$sim/fail-once" ]; then rm "$sim/fail-once"; exit 1; fi
 		[ -s "$2/active.args" ]
@@ -64,7 +64,7 @@ binary=$FLOWSEAL_STATE/active/nfq2/nfqws2
 grep -q 'ws-fake' "$FLOWSEAL_STATE/active/settings.json"
 grep -q 'FLOWOFFLOAD=software' "$FLOWSEAL_STATE/active/config"
 
-mkdir -p "$FLOWSEAL_VOLATILE/pending-flow"
+mkdir -m 700 "$FLOWSEAL_VOLATILE/pending-flow"
 jq 'del(.presets["general (ALT3)"])' "$FLOWSEAL_STATE/active/catalog.json" > "$FLOWSEAL_VOLATILE/pending-flow/catalog.json"
 (cd "$FLOWSEAL_VOLATILE/pending-flow"; sha256sum ./catalog.json > SHA256SUMS)
 artifact=$(sha256sum "$FLOWSEAL_VOLATILE/pending-flow/SHA256SUMS" | cut -d' ' -f1)
@@ -131,7 +131,7 @@ manager recover
 same "$fallback"
 
 confirmation=$(manager prepare-core v1.0.8 | tail -n 1)
-jq -e '.validation=="dry-run+lua"' "$FLOWSEAL_VOLATILE/pending-core/ready.json" >/dev/null
+jq -e '.validation=="static-v1"' "$FLOWSEAL_VOLATILE/pending-core/ready.json" >/dev/null
 manager apply-core "$confirmation"
 
 base=$(active)

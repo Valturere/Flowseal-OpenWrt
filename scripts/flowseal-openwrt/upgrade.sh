@@ -67,7 +67,10 @@ begin() {
 	[ -f "$root/manifest.json" ] && [ -f "$root/managed/state.json" ] &&
 		[ ! -e "$root/cutover/pending" ] && [ ! -e "$root/managed/pending" ] ||
 		fail 'ACTIVE_INSTALLATION_REQUIRED'
-	[ "$(jq -er .version "$root/flowseal/project.json")" = 0.1.0 ] || fail 'UNSUPPORTED_MANAGER_VERSION'
+	case "$(jq -er .version "$root/flowseal/project.json")" in
+		0.1.0|0.2.0) ;;
+		*) fail 'UNSUPPORTED_MANAGER_VERSION' ;;
+	esac
 	"$source/install.sh" verify
 	[ "$(jq -er .runtime_sha256 "$root/manifest.json")" = "$(jq -er .runtime_sha256 "$source/manifest.json")" ] ||
 		fail 'INCOMPATIBLE_RUNTIME'
@@ -153,7 +156,7 @@ case "$1" in
 	confirm)
 		lock_begin
 		[ -f "$saved/pending" ] || fail 'NO_PENDING_MANAGER_UPGRADE'
-		[ "$(jq -er .version "$root/flowseal/project.json")" = 0.2.0 ]
+		[ "$(jq -er .version "$root/flowseal/project.json")" = 0.2.1 ]
 		[ -x /etc/rc.d/S19flowseal-manager ]
 		state=$root/managed/state.json
 		[ "$(jq -er .binding "$state")" = "$("$root/flowseal/service-driver.sh" binding "$root/managed/active")" ]

@@ -60,7 +60,8 @@ function job_status(with_log) {
 
 function candidate_status(kind) {
 	let result = object(jobs + "/prepare-" + kind, 16384);
-	if (result?.state == "ok" && !lstat(data + "/pending-" + kind)) return null;
+	if (result?.state == "ok" &&
+	    object(data + "/pending-" + kind + "/ready.json", 4096)?.validation != "static-v1") return null;
 	return result;
 }
 function crash_info() {

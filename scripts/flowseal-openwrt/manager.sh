@@ -76,42 +76,68 @@ render_image() {
 	} > "$WORK/config"
 }
 
+runtime_check() {
+	local check=$1; shift
+	if [ "$check" = run-approved-check ]; then
+		(ulimit -t 8 && ulimit -f 128 && ulimit -v 131072 && ulimit -u 32 && ulimit -c 0 &&
+			exec ucode "$TOOL/flowseal.uc" "$check" "$@") </dev/null 9>&-
+	else
+		ucode "$TOOL/flowseal.uc" "$check" "$@" 9>&-
+	fi
+}
 validate_args() {
-	local image=$1
-	{ printf '%s\n' --intercept=0; cat "$WORK/args"; } > "$WORK/lua.args"
-	{ printf '%s\n' --intercept=0 --dry-run; cat "$WORK/args"; } > "$WORK/dry.args"
-	chmod 644 "$WORK/lua.args" "$WORK/dry.args"
-	ucode "$TOOL/flowseal.uc" run-isolated "$image/nfq2/nfqws2" "@$WORK/dry.args" 9>&- > "$WORK/dry.log" 2>&1 ||
+	local image=$1 check=$2
+	if [ "$check" = run-approved-check ]; then
+		runtime_check "$check" "$image/nfq2/nfqws2" dry > "$WORK/dry.log" 2>&1 || fail 'nfqws2 dry-run не прошёл'
+		return
+	fi
+	{
+		printf '%s\n' --intercept=0
+		cat "$WORK/args"
+	} > "$WORK/lua.args"
+	{ head -n 1 "$WORK/lua.args"; printf '%s\n' --dry-run; tail -n +2 "$WORK/lua.args"; } > "$WORK/dry.args"
+	runtime_check "$check" "$image/nfq2/nfqws2" "@$WORK/dry.args" > "$WORK/dry.log" 2>&1 ||
 		fail 'nfqws2 dry-run не прошёл'
-	ucode "$TOOL/flowseal.uc" run-isolated "$image/nfq2/nfqws2" "@$WORK/lua.args" 9>&- > "$WORK/lua.log" 2>&1 ||
+	runtime_check "$check" "$image/nfq2/nfqws2" "@$WORK/lua.args" > "$WORK/lua.log" 2>&1 ||
 		fail 'nfqws2 Lua init не прошёл'
 }
-
-validate_runtime() {
-	local image=$1 version hash_expected entry
+core_version() {
+	local metadata=$1/core.json tag commit abi
+	tag=$(jq -er '.tag|strings' "$metadata") && commit=$(jq -er '.commit|strings' "$metadata") &&
+		abi=$(jq -er '.lua_abi|numbers' "$metadata") || return 1
+	[ "$abi" = "$(jq .coreabi "$CONTRACT")" ] &&
+		printf '%s\n' "$tag" | grep -Exq 'v[0-9]+\.[0-9]+\.[0-9]+' &&
+		printf '%s\n' "$commit" | grep -Exq '[a-f0-9]{40}' || return 1
+	case "$tag:$commit" in *[!a-z0-9.:]*) return 1 ;; esac
+	printf 'github version %s (%s) lua_compat_ver %s\n' "$tag" "$commit" "$abi"
+}
+validate_static() {
+	local image=$1 hash_expected
 	find "$image" -type d -exec chmod 755 {} \;
 	find "$image" -type f ! -path '*/nfq2/nfqws2' -exec chmod 644 {} \;
+	chmod 755 "$image/nfq2/nfqws2"
 	hash_expected=$(read_id binary_sha256 "$image/core.json")
 	[ "$(hash "$image/nfq2/nfqws2")" = "$hash_expected" ] || fail 'Неверный SHA-256 ядра'
-	version=$(jq -er --argjson abi "$(jq .coreabi "$CONTRACT")" \
-		'select(.lua_abi==$abi and (.tag|type=="string") and (.commit|type=="string")) |
-		 "github version \(.tag) (\(.commit)) lua_compat_ver \(.lua_abi)"' "$image/core.json")
-	[ "$(ucode "$TOOL/flowseal.uc" run-isolated "$image/nfq2/nfqws2" --version)" = "$version" ] ||
-		fail 'Ядро не соответствует manifest'
+	core_version "$image" >/dev/null || fail 'Недопустимые метаданные ядра'
 	stage_fakes "$image"
-	if [ "$#" -eq 2 ] && [ "$2" = full ]; then
-		validate_library
-		adapt validation-args "$image/catalog.json" "$image" > "$WORK/validate-catalog"
-		while IFS= read -r entry; do
-			{
-				printf '%s\n' '--qnum=300' '--user=daemon' '--fwmark=0x40000000'
-				printf '%s\n' "$entry" | jq -r '.[2][] | @sh'
-			} > "$WORK/args"
-			validate_args "$image"
-		done < "$WORK/validate-catalog"
+}
+validate_runtime() {
+	local image=$1 check=${2:-run-installed-check} version runtime=$1 inside=$1 placement=$WORK
+	validate_static "$image"
+	version=$(core_version "$image")
+	if [ "$check" = run-approved-check ]; then
+		placement=$WORK/jail
+		mkdir -m 755 "$placement"
+		runtime=$placement/checked
+		inside=/checked
+		cp -pR "$image" "$runtime"
 	fi
-	render_image "$image" "$image"
-	validate_args "$image"
+	runtime_check "$check" "$runtime/nfq2/nfqws2" --version > "$WORK/version.log" 2>&1 ||
+		fail 'Проверка версии и Lua ABI ядра не прошла'
+	[ "$(grep '^github version ' "$WORK/version.log")" = "$version" ] ||
+		fail 'Версию и Lua ABI ядра не удалось подтвердить'
+	render_image "$image" "$inside"
+	validate_args "$runtime" "$check"
 	render_image "$image" "$HOME_DIR/active"
 	mv -f "$WORK/config" "$image/config"
 	mv -f "$WORK/args" "$image/active.args"
@@ -129,10 +155,13 @@ copy_image() {
 }
 
 apply_image() {
-	local id
-	validate_runtime "$IMAGE" "${2:-selected}"
+	local id verification
+	[ "${2:-}" != run-approved-check ] || verification=release
+	validate_runtime "$IMAGE" "${2:-run-installed-check}"
+	[ "$#" -lt 3 ] || [ "$(make_manifest "$IMAGE" | sha256sum | cut -d' ' -f1)" = "$3" ] ||
+		fail 'Содержимое кандидата изменилось во время проверки'
 	id=$(publish_image "$IMAGE") || fail 'Не удалось сохранить проверенное поколение'
-	if ! switch_generation "$id" "$1"; then
+	if ! switch_generation "$id" "$1" "${verification:-}"; then
 		[ -e "$HOME_DIR/pending" ] || prune || true
 		fail 'Применение не подтверждено'
 	fi
@@ -176,19 +205,28 @@ bootstrap() {
 prepare() {
 	local kind=$1 tag=$2 dest artifact
 	work_begin
+	chmod 700 "$WORK"
 	dest=$WORK/candidate
 	release_call "prepare-$kind" "$tag" "$dest"
 	if [ "$kind" = flow ]; then
-		artifact=$(hash "$dest/SHA256SUMS")
 		"$TOOL/release.sh" compare "$HOME_DIR/active/catalog.json" "$dest/catalog.json"
-	else
-		artifact=$(hash "$dest/core.json")
 	fi
 	copy_image
 	overlay_release "$kind" "$dest"
-	validate_runtime "$IMAGE" full
-	jq -n --arg base "$ACTIVE" --arg artifact "$artifact" '{base:$base,artifact:$artifact,validation:"dry-run+lua"}' \
-		> "$dest/ready.json"
+	validate_static "$IMAGE"
+	validate_library
+	adapt matrix "$IMAGE/catalog.json" "$IMAGE" >/dev/null
+	render_image "$IMAGE" "$HOME_DIR/active"
+	mv -f "$WORK/config" "$IMAGE/config"
+	mv -f "$WORK/args" "$IMAGE/active.args"
+	make_manifest "$IMAGE" > "$IMAGE/manifest"
+	artifact=$(hash "$IMAGE/manifest")
+	verify_image_tree "$IMAGE" "$artifact" || fail 'Не удалось зафиксировать проверенного кандидата'
+	rm -rf -- "$dest"
+	mkdir -m 700 "$dest"
+	mv "$IMAGE" "$dest/image"
+	jq -n --arg base "$ACTIVE" --arg artifact "$artifact" --arg kind "$kind" --arg tag "$tag" \
+		'{base:$base,artifact:$artifact,kind:$kind,tag:$tag,validation:"static-v1"}' > "$dest/ready.json"
 	rm -rf -- "$VOLATILE/pending-$kind"
 	mv "$dest" "$VOLATILE/pending-$kind"
 	hash "$VOLATILE/pending-$kind/ready.json"
@@ -204,7 +242,7 @@ overlay_release() {
 				fail 'Активная стратегия отсутствует в новом выпуске.' ;;
 		esac
 		rm -rf -- "$IMAGE/lua" "$IMAGE/bin"
-		for path in catalog.json lua bin licenses ipset/flowseal-ipset-none.txt ipset/flowseal-ipset-any.txt; do
+		for path in catalog.json lua bin licenses/Flowseal-LICENSE.txt ipset/flowseal-ipset-none.txt ipset/flowseal-ipset-any.txt; do
 			cp -R "$candidate/$path" "$IMAGE/$path"
 		done
 	else
@@ -214,25 +252,33 @@ overlay_release() {
 }
 
 apply_release() {
-	local kind=$1 key=$2 candidate artifact
+	local kind=$1 key=$2 candidate artifact ready active sealed
 	hexid "$key" || fail 'Требуется подтверждённый SHA-256'
 	candidate=$VOLATILE/pending-$kind
-	[ "$(hash "$candidate/ready.json")" = "$key" ] || fail 'Подготовленный выпуск изменился'
-	artifact=$(read_id artifact "$candidate/ready.json")
-	if [ "$kind" = flow ]; then
-		[ "$(hash "$candidate/SHA256SUMS")" = "$artifact" ] &&
-			(cd "$candidate"; sha256sum -c SHA256SUMS >/dev/null) || fail 'Изменилась подготовленная версия'
-	else
-		[ "$(hash "$candidate/core.json")" = "$artifact" ] || fail 'Изменилось подготовленное ядро'
-	fi
 	work_begin
-	copy_image
-	[ "$(read_id base "$candidate/ready.json")" = "$ACTIVE" ] || fail 'Активное поколение изменилось. Подготовьте выпуск заново'
-	overlay_release "$kind" "$candidate"
-	stage_fakes "$IMAGE"
-	validate_library
-	apply_image restart
-	rm -rf -- "$candidate"
+	chmod 700 "$WORK"
+	ready=$candidate/ready.json
+	[ -d "$candidate" ] && [ ! -L "$candidate" ] && [ -n "$(find "$candidate" -maxdepth 0 -user root -perm 700)" ] &&
+		[ -f "$ready" ] && [ ! -L "$ready" ] && [ "$(wc -c < "$ready")" -le 4096 ] &&
+		[ "$(hash "$ready")" = "$key" ] || fail 'Подготовленный выпуск изменился'
+	sealed=$WORK/approved
+	mv -T "$candidate" "$sealed"
+	ready=$sealed/ready.json
+	[ -f "$ready" ] && [ ! -L "$ready" ] && [ "$(hash "$ready")" = "$key" ] ||
+		fail 'Подготовленный выпуск изменился'
+	jq -e --arg kind "$kind" '.validation=="static-v1" and .kind==$kind' "$ready" >/dev/null ||
+		fail 'Подготовьте выпуск заново'
+	active=$(state_active)
+	check_state "$active" && [ "$(read_id base "$ready")" = "$active" ] ||
+		fail 'Активное поколение изменилось. Подготовьте выпуск заново'
+	artifact=$(read_id artifact "$ready")
+	[ "$(du -sk "$sealed/image" | awk 'NR==1 {print $1}')" -le 6144 ] || fail 'Комплект превышает лимит 6 МиБ'
+	verify_image_tree "$sealed/image" "$artifact" || fail 'Изменилось содержимое подготовленного выпуска'
+	IMAGE=$WORK/image
+	mv -T "$sealed/image" "$IMAGE"
+	rm -f "$IMAGE/manifest"
+	[ -x /sbin/ujail ] || fail 'Для установки обновления требуется штатный procd-ujail'
+	apply_image restart run-approved-check "$artifact"
 }
 
 change_settings() {

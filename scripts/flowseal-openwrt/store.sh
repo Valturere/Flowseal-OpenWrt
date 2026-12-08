@@ -21,11 +21,15 @@ valid_files() {
 }
 
 verify_image() {
-	local id=$1 dir
+	local id=$1
 	hexid "$id" || return 1
-	dir=$(generation "$id")
+	verify_image_tree "$(generation "$id")" "$id"
+}
+verify_image_tree() {
+	local dir=$1 id=$2
 	[ -d "$dir" ] && [ ! -L "$dir" ] && [ -f "$dir/manifest" ] &&
-		[ ! -L "$dir/manifest" ] && [ "$(hash "$dir/manifest")" = "$id" ] && valid_files "$dir/manifest" &&
+		[ ! -L "$dir/manifest" ] && [ "$(wc -c < "$dir/manifest")" -le 32768 ] &&
+		[ "$(hash "$dir/manifest")" = "$id" ] && valid_files "$dir/manifest" &&
 		(cd "$dir"
 		 [ -z "$(find . ! -type d ! -type f -print | head -n 1)" ] &&
 		 [ "$(find . -type f ! -path ./manifest | sort)" = "$(cut -c67- manifest)" ] &&
@@ -139,7 +143,8 @@ recover_pending() {
 }
 
 switch_generation() {
-	local new=$1 action=$2 old baseline previous new_binding nonce birth
+	local new=$1 action=$2 old baseline previous new_binding nonce birth verification=verify
+	[ "${3:-}" != release ] || verification=verify-release
 	old=$(state_active) && previous=$(state_previous) && verify_image "$new" || return 1
 	if [ "$#" -eq 3 ] && [ "$3" = repair ]; then
 		verify_image "$old" && [ "$(readlink "$HOME_DIR/active")" = "generations/$old" ] || return 1
@@ -160,7 +165,7 @@ switch_generation() {
 	esac
 	if { [ "$action" != restart ] || driver_call stop "$HOME_DIR/active"; } &&
 	   atomic_pointer "$new" && flush_store &&
-	   driver_call "$action" "$HOME_DIR/active" && driver_call verify "$HOME_DIR/active" &&
+	   driver_call "$action" "$HOME_DIR/active" && driver_call "$verification" "$HOME_DIR/active" &&
 	   [ "$(readlink "$HOME_DIR/active")" = "generations/$new" ] && verify_image "$new" &&
 	   new_binding=$(driver_call binding "$HOME_DIR/active") && hexid "$new_binding" &&
 	   write_state "$new" "$old" "$new_binding" && flush_store; then

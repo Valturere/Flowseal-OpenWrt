@@ -79,7 +79,6 @@ validate_library() {
 		jq --arg id "$id" '.preset=$id|.ws="disabled"|.game="disabled"|.ipset="loaded"' \
 			"$previous" > "$IMAGE/settings.json"
 		render_image "$IMAGE" "$IMAGE"
-		validate_args "$IMAGE"
 	done < "$WORK/library-items"
 	mv -f "$previous" "$IMAGE/settings.json"
 	rm -f "$IMAGE/custom-active.json"
