@@ -181,8 +181,8 @@ bootstrap() {
 		cp -R "$seed/$file" "$image/"
 	done
 	find "$image" -type d -exec chmod 755 {} \;
-	jq -n --arg preset "${FLOWSEAL_INITIAL_PRESET:-general}" \
-		'{preset:$preset,ws:"disabled",game:"disabled",ipset:"loaded",offload:"software",capture_policy:"performance",auto_lists:true,update_at:"05:30",schedule_zone:"system",auto_releases:true,release_at:"05:45",enabled:false}' \
+	jq -n \
+		'{preset:"general",ws:"disabled",game:"disabled",ipset:"loaded",offload:"software",capture_policy:"performance",auto_lists:true,update_at:"05:30",schedule_zone:"system",auto_releases:true,release_at:"05:45",enabled:false}' \
 		> "$image/settings.json"
 	jq '{tag:.known.core.tag,commit:.known.core.commit,binary_sha256:.known.core.binary_sha256,lua_abi:.coreabi}' \
 		"$CONTRACT" > "$image/core.json"

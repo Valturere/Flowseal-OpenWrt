@@ -15,7 +15,7 @@ tool=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 	exit 1
 }
 [ -z "$(pidof nfqws || true)" ] || {
-	printf '%s\n' 'Обнаружен действующий Zapret1' >&2
+	printf '%s\n' 'Обнаружен другой обработчик NFQUEUE (nfqws)' >&2
 	exit 1
 }
 

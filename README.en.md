@@ -1,6 +1,6 @@
 # ZapretBridge for OpenWrt
 
-**ZapretBridge strategies · OpenWrt**
+**Zapret2 · Flowseal strategies · OpenWrt**
 
 [Русский](README.md)
 
@@ -27,8 +27,9 @@ On OpenWrt 25.12, refresh the package index with `apk update` and install the de
 | Scenario | Commands |
 |---|---|
 | Fresh installation | Run `./install.sh stage`, then `/opt/zapret2/install.sh activate-clean`. |
-| Migration from a supported Zapret1 installation | Run `./install.sh stage`, then `/opt/zapret2/install.sh activate`. |
-| Upgrading the manager from 0.1.0, 0.2.0, or 0.2.1 | Run `./install.sh upgrade` from the extracted archive. The active generation and its settings are retained. |
+| Upgrading an existing manager | Run `./install.sh upgrade` from the extracted archive. The active generation and its settings are retained. |
+
+The installer stops with a warning before activation if it detects an NFQUEUE conflict. If another service intercepts packets through NFQUEUE, stop it and disable its autostart before a fresh installation.
 
 Verify SSH access, internet access, and **Services → ZapretBridge** in LuCI. Then immediately run `/opt/zapret2/install.sh confirm`. For a manager upgrade, run `/opt/zapret2/install.sh confirm-upgrade`. The installer restores the previous state if the operation is not confirmed within 180 seconds.
 
