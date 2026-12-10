@@ -88,6 +88,18 @@ function diagnosis() {
 	};
 }
 
+function preset_order(presets) {
+	let order = {};
+	for (let name in presets) {
+		// A base strategy precedes its variants. Digit runs are ordered by length, then value.
+		order[name] = replace(replace(name, /\)$/, ""), /[0-9]+/g, digits => {
+			let number = replace(digits, /^0+/, "") || "0";
+			return replace(number, /./g, "1") + "0" + number;
+		});
+	}
+	return sort(keys(presets), (a, b) => order[a] < order[b] ? -1 : order[a] > order[b] ? 1 : a < b ? -1 : a > b ? 1 : 0);
+}
+
 function status() {
 	let saved = object(state + "/state.json", 16384), settings = object(active + "/settings.json", 16384);
 	let catalog = object(active + "/catalog.json", 2097152), core = object(active + "/core.json", 16384);
@@ -105,7 +117,7 @@ function status() {
 		review.ref = sha256(bounded(data + "/pending-lists/review.json", 32768) || "");
 	} else review = null;
 	return { initialized: !!(saved && settings && catalog && core), settings,
-	         presets: catalog ? sort(keys(catalog.presets)) : [], installed: { flowseal: catalog?.flowseal?.tag, core: core?.tag },
+	         presets: catalog?.presets ? preset_order(catalog.presets) : [], installed: { flowseal: catalog?.flowseal?.tag, core: core?.tag },
 	         strategies: map(sort(keys(library)), id => ({id, name:library[id].name, description:library[id].description,
 			 modified: selected?.id == id && selected.text != library[id].text})),
 	         project, fakes:sort(fakeMatches), router_zone:trim(command(["/bin/date", "+%z"], 32) || "+0000"),

@@ -8,7 +8,7 @@
 
 MIT-лицензия в корне относится к собственному коду ZapretBridge. [Лицензия менеджера](LICENSE)
 
-## Linux ARM64 nfqws2 в установщике v0.2.1
+## Linux ARM64 nfqws2 в установщиках v0.2.1 и v0.2.2
 
 Бинарник совпадает с `binaries/linux-arm64/nfqws2` из официального Zapret2 v1.0.8. После распаковки UPX его ELF побайтно совпал с артефактом официальной сборки до упаковки. В ELF отсутствуют динамический сегмент и интерпретатор. Журнал линковки показывает статическую сборку с LuaJIT, zlib и библиотеками Netfilter. [Скрипт CI](https://github.com/bol-van/zapret2/blob/93fbe9af8110107f44b70dba1ee956a0902f65b6/.github/workflows/build.yml) · [Журнал сборки Linux ARM64](https://github.com/bol-van/zapret2/actions/runs/45576113932/job/139074347408)
 

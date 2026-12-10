@@ -18,7 +18,7 @@ Keep a single active NFQUEUE processor. Turn off system-wide OpenWrt flow offloa
 
 ## Installation and upgrades
 
-Download `zapretbridge-openwrt-0.2.1-aarch64_cortex-a53.tar.gz` and `SHA256SUMS` from the release page. Downloads from a public repository work without a GitHub PAT. See the third-party notices for the licensing status of the published binary package. [GitHub Releases](https://github.com/Valturere/ZapretBridge-OpenWrt/releases) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+Use the ARM64 installer and `SHA256SUMS` files from the release bundle for the chosen version. See the third-party notices for the licensing status of the binary package. [GitHub Releases](https://github.com/Valturere/ZapretBridge-OpenWrt/releases) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 Save both files in the same directory on your computer. On GNU/Linux, run `sha256sum --ignore-missing -c SHA256SUMS` and check for `OK` next to the installer. In PowerShell, run `Get-FileHash -Algorithm SHA256` with the installer name and compare the result with its entry in `SHA256SUMS`. Back up the router configuration. Transfer the verified archive to a temporary directory on the router, unpack it, and run `./install.sh verify` from that directory. [Backup and recovery](docs/BUILD-RESTORE.md)
 
@@ -28,7 +28,7 @@ On OpenWrt 25.12, refresh the package index with `apk update` and install the de
 |---|---|
 | Fresh installation | Run `./install.sh stage`, then `/opt/zapret2/install.sh activate-clean`. |
 | Migration from a supported Zapret1 installation | Run `./install.sh stage`, then `/opt/zapret2/install.sh activate`. |
-| Upgrading Flowseal-OpenWrt 0.1.0, 0.2.0, or 0.2.1 | Run `./install.sh upgrade` from the extracted archive. The active generation and its settings are retained. |
+| Upgrading the manager from 0.1.0, 0.2.0, or 0.2.1 | Run `./install.sh upgrade` from the extracted archive. The active generation and its settings are retained. |
 
 Verify SSH access, internet access, and **Services → ZapretBridge** in LuCI. Then immediately run `/opt/zapret2/install.sh confirm`. For a manager upgrade, run `/opt/zapret2/install.sh confirm-upgrade`. The installer restores the previous state if the operation is not confirmed within 180 seconds.
 

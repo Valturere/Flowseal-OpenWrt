@@ -18,7 +18,7 @@ ZapretBridge — независимый проект, не являющийся 
 
 ## Установка и обновление
 
-Архив `zapretbridge-openwrt-0.2.1-aarch64_cortex-a53.tar.gz` и `SHA256SUMS` находятся на странице выпуска. Для скачивания из публичного репозитория GitHub PAT не нужен. Лицензионный статус опубликованного бинарного комплекта описан отдельно. [GitHub Releases](https://github.com/Valturere/ZapretBridge-OpenWrt/releases) · [Сторонние лицензии](THIRD_PARTY_NOTICES.md)
+Для установки используйте архив ARM64 и `SHA256SUMS` из комплекта выбранной версии. Лицензионный статус бинарного комплекта описан отдельно. [GitHub Releases](https://github.com/Valturere/ZapretBridge-OpenWrt/releases) · [Сторонние лицензии](THIRD_PARTY_NOTICES.md)
 
 Сохраните оба файла в одном каталоге на ПК. В GNU/Linux выполните `sha256sum --ignore-missing -c SHA256SUMS` и убедитесь, что для установщика получен `OK`. В PowerShell используйте `Get-FileHash -Algorithm SHA256` с именем установщика и сравните результат с его строкой в `SHA256SUMS`. Сохраните резервную копию конфигурации роутера, перенесите проверенный архив во временный каталог роутера, распакуйте его и выполните `./install.sh verify`. [Резервная копия и восстановление](docs/BUILD-RESTORE.md)
 
@@ -28,7 +28,7 @@ ZapretBridge — независимый проект, не являющийся 
 |---|---|
 | Чистая установка | `./install.sh stage`, затем `/opt/zapret2/install.sh activate-clean` |
 | Миграция с поддерживаемой установки Zapret1 | `./install.sh stage`, затем `/opt/zapret2/install.sh activate` |
-| Обновление Flowseal-OpenWrt 0.1.0, 0.2.0 или 0.2.1 | Из распакованного архива запустите `./install.sh upgrade`. Рабочее поколение и его настройки сохраняются. |
+| Обновление менеджера с 0.1.0, 0.2.0 или 0.2.1 | Из распакованного архива запустите `./install.sh upgrade`. Рабочее поколение и его настройки сохраняются. |
 
 После установки проверьте SSH, доступ в интернет и меню LuCI **Службы → ZapretBridge**, затем сразу выполните `/opt/zapret2/install.sh confirm`. Для обновления менеджера используется `/opt/zapret2/install.sh confirm-upgrade`. Если подтверждения нет в течение 180 секунд, установщик восстанавливает прежнее состояние.
 

@@ -135,7 +135,11 @@ restore_cron() {
 }
 
 rollback() {
-	[ -f "$saved/old-cron" ] || [ -f "$saved/clean" ] || fail 'Состояние установки не сохранено'
+	local restore_legacy=false
+	if [ ! -f "$saved/clean" ] && [ ! -d "$saved/legacy-retired" ]; then
+		[ -f "$saved/old-cron" ] && [ -x "$old" ] || fail 'Для возврата сначала восстановите Zapret1 из резервной копии'
+		restore_legacy=true
+	fi
 	updater_lock 20 || fail 'Общая блокировка занята'
 	if [ -x "$next" ] && [ "$(readlink "$next")" = "$root/init.d/openwrt/zapret2" ]; then
 		FLOWSEAL_INTERNAL_START=1 "$next" stop || true
@@ -145,18 +149,38 @@ rollback() {
 	. "$tool/nft-state.sh"
 	table_quiescent zapret2 || fail 'После остановки остались активные правила Zapret2'
 	"$tool/cron-sync.sh" remove
-	[ -f "$saved/clean" ] || restore_cron
-	if [ -f "$saved/old-enabled" ]; then "$old" enable; fi
-	if [ -f "$saved/old-running" ]; then
-		[ -n "$(pidof nfqws || true)" ] || "$old" start
+	if [ "$restore_legacy" = true ]; then
+		restore_cron
+		if [ -f "$saved/old-enabled" ]; then "$old" enable; fi
+		if [ -f "$saved/old-running" ]; then
+			[ -n "$(pidof nfqws || true)" ] || "$old" start
+			[ -n "$(pidof nfqws || true)" ] || fail 'Не запустился Zapret1'
+		fi
 	fi
-	if [ -f "$saved/old-running" ]; then [ -n "$(pidof nfqws || true)" ] || fail 'Не запустился Zapret1'; fi
 	rm -f "$root/managed-runtime-enabled" "$saved/pending"
 	if [ -x "$gate" ]; then "$gate" disable; fi
 	links_remove
 	/etc/init.d/rpcd reload || true
 	sync
 	printf '%s\n' 'Прежнее состояние восстановлено'
+}
+
+finalize_migration() {
+	local state=$root/managed/state.json active=$root/managed/active binding
+	updater_lock 0 || fail 'Общая блокировка занята'
+	[ -f "$saved/old-cron" ] && [ ! -f "$saved/clean" ] && [ -f "$root/managed-runtime-enabled" ] &&
+		[ ! -e "$saved/pending" ] && [ ! -e "$root/managed/pending" ] && [ ! -e "$root/manager-upgrade" ] ||
+		fail 'Требуется подтверждённая миграция без незавершённых транзакций'
+	[ -x "$old" ] && ! "$old" enabled && [ -z "$(pidof nfqws || true)" ] || fail 'Zapret1 должен быть установлен и отключён'
+	. "$tool/nft-state.sh"
+	table_quiescent zapret || fail 'Остались активные правила Zapret1'
+	awk '$6=="/root/update-flowseal-lists.sh" {found=1} END{exit found}' "$cron" || fail 'Cron Zapret1 всё ещё активен'
+	binding=$(jq -er .binding "$state")
+	"$tool/service-driver.sh" verify "$active" 9>&- &&
+		[ "$binding" = "$("$tool/service-driver.sh" binding "$active" 9>&-)" ] || fail 'Рабочее состояние ZapretBridge не подтверждено'
+	[ -d "$saved/legacy-retired" ] || mkdir -m 700 "$saved/legacy-retired"
+	sync
+	printf '%s\n' 'MIGRATION_FINALIZED'
 }
 
 activate() {
@@ -288,7 +312,7 @@ expire_timer() {
 	[ ! -f "$saved/pending" ] || rollback
 }
 
-[ "$#" -eq 1 ] || fail 'Команды: verify, stage, activate, confirm, rollback, remove'
+[ "$#" -eq 1 ] || fail 'Команды: verify, stage, activate, confirm, finalize-migration, rollback, remove'
 case "$1" in
 	upgrade) source=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P); exec "$source/flowseal/upgrade.sh" begin "$source" ;;
 	confirm-upgrade) exec "$root/flowseal/upgrade.sh" confirm ;;
@@ -298,6 +322,7 @@ case "$1" in
 	activate) cutover_lock; activate ;;
 	activate-clean) cutover_lock; activate_clean ;;
 	confirm) cutover_lock; confirm ;;
+	finalize-migration) cutover_lock; finalize_migration ;;
 	rollback) cutover_lock; rollback ;;
 	expire) cutover_lock; [ ! -f "$saved/pending" ] || rollback ;;
 	expire-timer) expire_timer ;;
